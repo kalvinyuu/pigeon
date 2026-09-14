@@ -1,0 +1,65 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { generateOpenApiSpec, renderScalarDocs } from "@shopg41/openapi";
+import { tenantMiddleware, type AppVariables } from "@shopg41/auth";
+import { auth } from "./auth/index.js";
+import { hostConfig } from "./lib/openapi/host.js";
+import "./lib/openapi/routes.js";
+import accountsRoute from "./routes/accounts.js";
+import emailsRoute from "./routes/emails.js";
+import todosRoute from "./routes/todos.js";
+import chatRoute from "./routes/chat.js";
+import searchRoute from "./routes/search.js";
+import foldersRoute from "./routes/folders.js";
+import notesRoute from "./routes/notes.js";
+import eventsRoute from "./routes/events.js";
+import contactsRoute from "./routes/contacts.js";
+import dealsRoute from "./routes/deals.js";
+import adminPluginsRoute from "./routes/plugins.js";
+import { registerPlugins } from "./plugins/registry.js";
+
+const app = new Hono<{ Variables: AppVariables }>();
+
+let specCache: ReturnType<typeof generateOpenApiSpec> | null = null;
+
+app.use("*", cors({
+  origin: ["http://localhost:5173", "http://localhost:3003", "http://localhost:8787"],
+  credentials: true,
+}));
+
+app.get("/", (c) =>
+  c.json({ name: "Pigeon API", version: "2.0.0", status: "running" }),
+);
+app.get("/health", (c) =>
+  c.json({ status: "ok", timestamp: new Date().toISOString() }),
+);
+
+app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+app.get("/api/openapi.json", (c) => {
+  specCache ??= generateOpenApiSpec(hostConfig);
+  return c.json(specCache);
+});
+app.get("/api/docs", (c) => c.html(renderScalarDocs("Pigeon API Reference")));
+
+app.use("/api/*", tenantMiddleware);
+
+app.route("/api/accounts", accountsRoute);
+app.route("/api/folders", foldersRoute);
+app.route("/api/emails", emailsRoute);
+app.route("/api/todos", todosRoute);
+app.route("/api/chat", chatRoute);
+app.route("/api/search", searchRoute);
+app.route("/api/notes", notesRoute);
+app.route("/api/events", eventsRoute);
+app.route("/api/contacts", contactsRoute);
+app.route("/api/deals", dealsRoute);
+app.route("/api/admin/plugins", adminPluginsRoute);
+
+await registerPlugins(app);
+
+const port = parseInt(process.env.PORT || "3003");
+
+export default app;
+
+console.log(`Pigeon API running on http://localhost:${port}`);

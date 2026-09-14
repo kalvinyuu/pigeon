@@ -1,0 +1,23 @@
+node_modules/
+.turbo/
+.data/
+.wrangler/
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.dev.vars
+.dev.vars
+.DS_Store
+dist/
+dist-cf/
+dist-server/
+*.jpeg
+*.jpg
+*.log
+
+# Independent reference repository
+Accord/

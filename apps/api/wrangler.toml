@@ -1,0 +1,37 @@
+name = "pigeon-api"
+main = "dist-cf/worker.js"
+compatibility_date = "2024-12-18"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_URL = "https://pigeon.shopg41.com"
+PLATFORM_DOMAIN = "https://pigeon.shopg41.com"
+BETTER_AUTH_URL = "https://pigeon.shopg41.com"
+EXTRA_TRUSTED_ORIGINS = "https://shopg41.com"
+DATABASE_DRIVER = "neon"
+
+[assets]
+directory = "../frontend/dist"
+binding = "ASSETS"
+run_worker_first = true
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "pigeon-storage"
+
+[env.production]
+name = "pigeon-api-prod"
+
+[[env.production.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "pigeon-storage"
+
+[[env.production.vars]]
+APP_URL = "https://pigeon.shopg41.com"
+PLATFORM_DOMAIN = "https://pigeon.shopg41.com"
+BETTER_AUTH_URL = "https://pigeon.shopg41.com"
+EXTRA_TRUSTED_ORIGINS = "https://shopg41.com"
+
+routes = [
+  { pattern = "pigeon.shopg41.com", custom_domain = true }
+]

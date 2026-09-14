@@ -1,0 +1,18 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --background-image-snow: url("/images/snow.jpeg");
+  --background-image-summer: url("/images/summer.jpeg");
+  --background-image-autumn: url("/images/autumn.jpeg");
+}
+
+/* ponytail: no preflight — scoped base rules instead; add preflight only if calendar styling drifts */
+.calendar-root,
+.calendar-root * {
+  border-style: solid;
+}
+.calendar-root table {
+  border-collapse: collapse;
+}

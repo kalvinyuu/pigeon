@@ -1,0 +1,15 @@
+name = "pigeon-email-worker"
+main = "src/index.ts"
+compatibility_date = "2024-12-18"
+compatibility_flags = ["nodejs_compat"]
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "pigeon-storage"
+
+[env.production]
+name = "pigeon-email-worker-prod"
+
+[[env.production.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "pigeon-storage"

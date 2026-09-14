@@ -1,0 +1,37 @@
+{
+  "name": "@pigeon/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "dev:local": "bun run --watch src/dev-server.ts",
+    "generate:openapi": "bun scripts/generate-openapi.ts",
+    "build": "tsc && bun scripts/generate-openapi.ts && bun scripts/build-worker.ts",
+    "deploy": "bun scripts/generate-openapi.ts && bun scripts/build-worker.ts && wrangler deploy",
+    "cf:build": "bun scripts/generate-openapi.ts && bun scripts/build-worker.ts",
+    "cf:dev": "bun scripts/generate-openapi.ts && bun scripts/build-worker.ts && wrangler dev --port 8787"
+  },
+  "dependencies": {
+    "@shopg41/db": "workspace:*",
+    "@shopg41/auth": "workspace:*",
+    "@shopg41/openapi": "workspace:*",
+    "@shopg41/plugins": "workspace:*",
+    "@shopg41/plugin-hello": "workspace:*",
+    "@shopg41/plugin-agent": "workspace:*",
+    "hono": "^4.7.0",
+    "@hono/node-server": "^1.13.0",
+    "drizzle-orm": "^0.45.2",
+    "@aws-sdk/client-sesv2": "^3.682.0",
+    "@aws-sdk/client-s3": "^3.682.0",
+    "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "@smithy/fetch-http-handler": "^5.0.0",
+    "@types/pg": "^8.11.0",
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.25.0",
+    "wrangler": "^3.92.0"
+  }
+}

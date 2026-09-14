@@ -1,0 +1,192 @@
+.settings {
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.settings h2 {
+  font-size: 24px;
+  color: #1a1a2e;
+  margin-bottom: 24px;
+}
+
+.settings-section {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.settings-section h3 {
+  font-size: 18px;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+
+.section-desc {
+  color: #64748b;
+  margin-bottom: 20px;
+}
+
+.add-account-form {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.add-account-form input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.add-account-form input:focus {
+  outline: none;
+  border-color: #4ade80;
+}
+
+.add-account-form button {
+  background: #4ade80;
+  color: #1a1a2e;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-account-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.accounts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.account-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.account-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-email {
+  font-weight: 500;
+  color: #1a1a2e;
+}
+
+.account-domain {
+  font-size: 14px;
+  color: #64748b;
+}
+
+.status {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status.verified {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.status.pending {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.account-delete {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.account-delete:hover {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+.settings-loading {
+  color: #94a3b8;
+}
+
+.plugin-item {
+  border: 1px solid var(--sg-color-border);
+  border-radius: var(--sg-radius-md);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--sg-color-surface);
+}
+
+.plugin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plugin-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.plugin-name {
+  font-weight: 600;
+}
+
+.plugin-version {
+  font-size: 12px;
+  color: var(--sg-color-text-muted);
+}
+
+.plugin-config {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--sg-color-border);
+  padding-top: 12px;
+}
+
+.plugin-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plugin-field-label {
+  font-size: 14px;
+  color: var(--sg-color-text-muted);
+}
+
+.plugin-field input[type="text"],
+.plugin-field input[type="number"],
+.plugin-field select {
+  padding: 6px 10px;
+  border: 1px solid var(--sg-color-border-strong);
+  border-radius: var(--sg-radius-sm);
+  font-size: 14px;
+  max-width: 240px;
+}
+
