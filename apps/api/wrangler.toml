@@ -7,6 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 APP_URL = "https://pigeon.shopg41.com"
 PLATFORM_DOMAIN = "https://pigeon.shopg41.com"
 BETTER_AUTH_URL = "https://pigeon.shopg41.com"
+BETTER_AUTH_COOKIE_DOMAIN = "shopg41.com"
 EXTRA_TRUSTED_ORIGINS = "https://shopg41.com"
 DATABASE_DRIVER = "neon"
 
@@ -30,6 +31,7 @@ bucket_name = "pigeon-storage"
 APP_URL = "https://pigeon.shopg41.com"
 PLATFORM_DOMAIN = "https://pigeon.shopg41.com"
 BETTER_AUTH_URL = "https://pigeon.shopg41.com"
+BETTER_AUTH_COOKIE_DOMAIN = "shopg41.com"
 EXTRA_TRUSTED_ORIGINS = "https://shopg41.com"
 
 routes = [
