@@ -1,57 +1,42 @@
-import { useSignal, effect } from '@preact/signals';
-import { useRef, useEffect } from 'preact/hooks';
+import { useSignal, useSignalEffect, useComputed } from '@preact/signals';
+import { useRef } from 'preact/hooks';
+import { queryClient, useQuery } from '@shopg41/ui';
 import { api, type Thread, type ThreadMessage, type EmailAccount } from '../lib/api';
 import { accounts, loadMailbox } from '../lib/mailbox';
 import { user } from '../stores/auth';
 import './Chat.css';
 
 function ChatPage() {
-  const threads = useSignal<Thread[]>([]);
   const selectedThread = useSignal<string | null>(null);
-  const messages = useSignal<ThreadMessage[]>([]);
   const newMessage = useSignal('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const fetchThreads = async () => {
-    try {
-      const data = await api.threads();
-      threads.value = data;
-    } catch (e) {
-      console.error('Failed to fetch threads:', e);
+  const threadsQuery = useQuery<Thread[]>(() => ({
+    queryKey: ['threads'],
+    queryFn: () => api.threads(),
+  }));
+  const threads = useComputed(() => threadsQuery.data.value ?? []);
+
+  const messagesQuery = useQuery<ThreadMessage[]>(() => ({
+    queryKey: ['thread-messages', selectedThread.value],
+    queryFn: () => api.threadMessages(selectedThread.value!),
+    enabled: !!selectedThread.value,
+  }));
+  const messages = useComputed(() => messagesQuery.data.value ?? []);
+
+  useSignalEffect(() => {
+    loadMailbox().catch(() => {});
+  });
+
+  useSignalEffect(() => {
+    if (pollingRef.current) {
+      clearInterval(pollingRef.current);
+      pollingRef.current = null;
     }
-  };
-
-  const fetchMessages = async (threadId: string) => {
-    try {
-      const data = await api.threadMessages(threadId);
-      messages.value = data;
-    } catch (e) {
-      console.error('Failed to fetch messages:', e);
-    }
-  };
-
-  useEffect(() => {
-    loadMailbox().then(() => fetchThreads()).catch(() => {});
-  }, []);
-
-  useEffect(() => {
     if (selectedThread.value) {
-      fetchMessages(selectedThread.value);
-    }
-    return () => {
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current);
-        pollingRef.current = null;
-      }
-    };
-  }, [selectedThread.value]);
-
-  useEffect(() => {
-    if (selectedThread.value) {
-      if (pollingRef.current) clearInterval(pollingRef.current);
       pollingRef.current = setInterval(() => {
-        fetchMessages(selectedThread.value!);
+        messagesQuery.refetch();
       }, 5000);
     }
     return () => {
@@ -60,9 +45,9 @@ function ChatPage() {
         pollingRef.current = null;
       }
     };
-  }, [selectedThread.value]);
+  });
 
-  effect(() => {
+  useSignalEffect(() => {
     if (messages.value.length > 0) {
       setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0);
     }
@@ -98,7 +83,7 @@ function ChatPage() {
     const content = newMessage.value;
 
     try {
-      const data = await api.reply({
+      await api.reply({
         from,
         to,
         subject,
@@ -106,10 +91,8 @@ function ChatPage() {
         threadId: thread.threadId,
       });
       newMessage.value = '';
-      if (data.message) {
-        messages.value = [...messages.value, data.message];
-      }
-      fetchThreads();
+      await queryClient.invalidateQueries({ queryKey: ['thread-messages', selectedThread.value] });
+      await queryClient.invalidateQueries({ queryKey: ['threads'] });
     } catch (e) {
       console.error('Failed to send reply:', e);
     }

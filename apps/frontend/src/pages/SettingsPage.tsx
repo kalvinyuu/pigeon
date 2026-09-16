@@ -1,5 +1,5 @@
-import { useSignal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useSignal, useComputed } from '@preact/signals';
+import { queryClient, useQuery } from '@shopg41/ui';
 import { api, type EmailAccount, type PluginInfo } from '../lib/api';
 import './Settings.css';
 
@@ -7,19 +7,23 @@ function SettingsPage() {
   const email = useSignal('');
   const domain = useSignal('');
   const saving = useSignal(false);
-  const accounts = useSignal<EmailAccount[]>([]);
-  const plugins = useSignal<PluginInfo[]>([]);
-  const loading = useSignal(true);
+
+  const accountsQuery = useQuery<EmailAccount[]>(() => ({
+    queryKey: ['settings-accounts'],
+    queryFn: () => api.accounts(),
+  }));
+  const pluginsQuery = useQuery<PluginInfo[]>(() => ({
+    queryKey: ['settings-plugins'],
+    queryFn: () => api.plugins(),
+  }));
+  const accounts = useComputed(() => accountsQuery.data.value ?? []);
+  const plugins = useComputed(() => pluginsQuery.data.value ?? []);
+  const loading = useComputed(() => accountsQuery.isLoading.value || pluginsQuery.isLoading.value);
 
   const refresh = async () => {
-    accounts.value = await api.accounts().catch(() => []);
-    plugins.value = await api.plugins().catch(() => []);
-    loading.value = false;
+    await queryClient.invalidateQueries({ queryKey: ['settings-accounts'] });
+    await queryClient.invalidateQueries({ queryKey: ['settings-plugins'] });
   };
-
-  useEffect(() => {
-    refresh();
-  }, []);
 
   const togglePlugin = async (name: string, enabled: boolean) => {
     await api.updatePlugin(name, { enabled }).catch(() => {});

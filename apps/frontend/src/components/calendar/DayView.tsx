@@ -1,4 +1,5 @@
 import { useSignal, useSignalEffect } from "@preact/signals";
+import { useQuery } from "@shopg41/ui";
 import { eventsForDate, fetchEvents } from "@/signals/events";
 import { Alt } from "./EventDisplay";
 import { months } from "./Grid";
@@ -24,17 +25,23 @@ export default function DayView({
   const monthIdx = months.indexOf(month);
   const todos = useSignal<Todo[]>([]);
 
+  const todosQuery = useQuery<{ todos: Todo[] }>(() => ({
+    queryKey: ["todos"],
+    queryFn: async () => {
+      const r = await fetch("/api/todos");
+      return r.ok ? r.json() : { todos: [] };
+    },
+  }));
+
   useSignalEffect(() => {
     fetchEvents();
+  });
+
+  useSignalEffect(() => {
     const dateKey = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    fetch("/api/todos")
-      .then((r) => (r.ok ? r.json() : { todos: [] }))
-      .then((d) => {
-        todos.value = (d.todos || []).filter(
-          (t: Todo) => t.status === "pending" && (t.dueDate || "").startsWith(dateKey)
-        );
-      })
-      .catch(() => {});
+    todos.value = (todosQuery.data.value?.todos ?? []).filter(
+      (t: Todo) => t.status === "pending" && (t.dueDate || "").startsWith(dateKey)
+    );
   });
 
   if (monthIdx === -1 || day < 1 || day > monLen[monthIdx]) {

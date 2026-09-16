@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { queryClient } from '@shopg41/ui';
 import { api, type EmailAccount, type Folder } from './api';
 
 export const accounts = signal<EmailAccount[]>([]);
@@ -12,9 +13,22 @@ export function loadMailbox(force = false): Promise<void> {
   if (loadPromise && !force) return loadPromise;
   loadPromise = (async () => {
     try {
-      accounts.value = await api.accounts();
+      if (force) {
+        await queryClient.invalidateQueries({ queryKey: ['mailbox-accounts'] });
+        await queryClient.invalidateQueries({ queryKey: ['mailbox-folders'] });
+      }
+      accounts.value = await queryClient.fetchQuery({
+        queryKey: ['mailbox-accounts'],
+        queryFn: () => api.accounts(),
+      });
       activeAccount.value = accounts.value[0] || null;
-      folders.value = activeAccount.value ? await api.folders(activeAccount.value.id) : [];
+      const accountId = activeAccount.value?.id;
+      folders.value = accountId
+        ? await queryClient.fetchQuery({
+            queryKey: ['mailbox-folders', accountId],
+            queryFn: () => api.folders(accountId),
+          })
+        : [];
     } catch (e) {
       loadPromise = null;
       throw e;

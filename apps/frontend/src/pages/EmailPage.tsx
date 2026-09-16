@@ -1,49 +1,47 @@
-import { useSignal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useSignal, useSignalEffect, useComputed } from '@preact/signals';
 import { route } from 'preact-router';
-import { api, type EmailDetail } from '../lib/api';
+import { queryClient, useQuery } from '@shopg41/ui';
+import { api } from '../lib/api';
 import { loadMailbox, folderByName } from '../lib/mailbox';
 import './EmailPage.css';
 
 function EmailPage({ id }: { id: string; [key: string]: any }) {
-  const detail = useSignal<EmailDetail | null>(null);
-  const loading = useSignal(true);
-  const error = useSignal('');
+  const idSignal = useSignal(id);
+  if (idSignal.value !== id) idSignal.value = id;
+
   const showHtml = useSignal(false);
 
-  const load = () => {
-    loading.value = true;
-    error.value = '';
-    api
-      .email(id)
-      .then((d) => {
-        detail.value = d;
-        showHtml.value = d.text.trim().length === 0 && d.html.trim().length > 0;
-      })
-      .catch(() => {
-        error.value = 'Email not found';
-      })
-      .finally(() => {
-        loading.value = false;
-      });
-  };
+  const detailQuery = useQuery(() => ({
+    queryKey: ['email', idSignal.value],
+    queryFn: () => api.email(idSignal.value),
+  }));
+  const detail = detailQuery.data;
+  const loading = detailQuery.isLoading;
+  const error = useComputed(() => (detailQuery.error.value ? 'Email not found' : ''));
 
-  useEffect(() => {
-    load();
-    api.patchEmail(id, { isRead: true }).catch(() => {});
+  useSignalEffect(() => {
+    const d = detailQuery.data.value;
+    if (d) showHtml.value = d.text.trim().length === 0 && d.html.trim().length > 0;
+  });
+
+  useSignalEffect(() => {
+    api.patchEmail(idSignal.value, { isRead: true }).catch(() => {});
     loadMailbox().catch(() => {});
-  }, [id]);
+  });
 
   const toggleStar = async () => {
     const d = detail.value;
     if (!d) return;
     const next = !d.email.isStarred;
-    await api.patchEmail(id, { isStarred: next }).catch(() => {});
-    detail.value = { ...d, email: { ...d.email, isStarred: next } };
+    await api.patchEmail(idSignal.value, { isStarred: next }).catch(() => {});
+    queryClient.setQueryData(['email', idSignal.value], {
+      ...d,
+      email: { ...d.email, isStarred: next },
+    });
   };
 
   const markUnread = async () => {
-    await api.patchEmail(id, { isRead: false }).catch(() => {});
+    await api.patchEmail(idSignal.value, { isRead: false }).catch(() => {});
     route('/inbox');
   };
 
@@ -52,9 +50,9 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
     if (!d) return;
     const trash = folderByName('Trash');
     if (trash && d.email.folderId !== trash.id) {
-      await api.patchEmail(id, { folderId: trash.id }).catch(() => {});
+      await api.patchEmail(idSignal.value, { folderId: trash.id }).catch(() => {});
     } else {
-      await api.deleteEmail(id).catch(() => {});
+      await api.deleteEmail(idSignal.value).catch(() => {});
     }
     route('/inbox');
   };

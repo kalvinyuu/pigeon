@@ -1,32 +1,22 @@
-import { useSignal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useSignal, useSignalEffect, useComputed } from '@preact/signals';
 import { route } from 'preact-router';
+import { queryClient, useQuery } from '@shopg41/ui';
 import { api, type Email } from '../lib/api';
 import { accounts, loadMailbox } from '../lib/mailbox';
 import './FolderPage.css';
 
 function NotesPage() {
-  const notes = useSignal<Email[]>([]);
-  const loading = useSignal(true);
   const showEditor = useSignal(false);
   const title = useSignal('');
   const body = useSignal('');
 
-  const loadNotes = async () => {
-    try {
-      const data = await api.notes();
-      notes.value = data;
-    } catch (e) {
-      console.error('Failed to load notes:', e);
-    } finally {
-      loading.value = false;
-    }
-  };
+  const notesQuery = useQuery<Email[]>(() => ({ queryKey: ['notes'], queryFn: () => api.notes() }));
+  const notes = useComputed(() => notesQuery.data.value ?? []);
+  const loading = useComputed(() => notesQuery.isLoading.value);
 
-  useEffect(() => {
-    loadNotes();
+  useSignalEffect(() => {
     loadMailbox().catch(() => {});
-  }, []);
+  });
 
   const getFrom = () => {
     if (accounts.value.length > 0) return accounts.value[0].email;
@@ -44,7 +34,7 @@ function NotesPage() {
       title.value = '';
       body.value = '';
       showEditor.value = false;
-      await loadNotes();
+      await queryClient.invalidateQueries({ queryKey: ['notes'] });
     } catch (e: any) {
       alert(e.message || 'Failed to create note');
       console.error('Failed to create note:', e);

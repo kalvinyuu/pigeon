@@ -1,5 +1,5 @@
-import { useSignal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useSignal, useComputed } from '@preact/signals';
+import { queryClient, useQuery } from '@shopg41/ui';
 import { api, type Todo } from '../lib/api';
 import './FolderPage.css';
 
@@ -43,8 +43,6 @@ function recurrenceLabel(todo: Todo): string {
 }
 
 function TodosPage() {
-  const todos = useSignal<Todo[]>([]);
-  const loading = useSignal(true);
   const filter = useSignal('');
   const showForm = useSignal(false);
   const editId = useSignal<string | null>(null);
@@ -57,22 +55,16 @@ function TodosPage() {
   const recurrenceInterval = useSignal(1);
   const recurrenceDays = useSignal<number[]>([]);
 
-  const loadTodos = async () => {
-    try {
-      const f = filter.value;
-      if (f === 'done') {
-        todos.value = await api.todos(undefined, 'done');
-      } else {
-        todos.value = await api.todos(f as any || undefined, 'pending');
-      }
-    } catch (e) {
-      console.error('Failed to load todos:', e);
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  useEffect(() => { loadTodos(); }, [filter.value]);
+  const todosQuery = useQuery<Todo[]>(() => {
+    const f = filter.value;
+    return {
+      queryKey: ['todos', f],
+      queryFn: () =>
+        f === 'done' ? api.todos(undefined, 'done') : api.todos((f as any) || undefined, 'pending'),
+    };
+  });
+  const todos = useComputed(() => todosQuery.data.value ?? []);
+  const loading = useComputed(() => todosQuery.isLoading.value);
 
   const resetForm = () => {
     title.value = '';
@@ -128,7 +120,7 @@ function TodosPage() {
       }
       resetForm();
       showForm.value = false;
-      await loadTodos();
+      await queryClient.invalidateQueries({ queryKey: ['todos'] });
     } catch (e: any) {
       alert(e.message || 'Failed to save todo');
       console.error('Failed to save todo:', e);
@@ -138,7 +130,7 @@ function TodosPage() {
   const toggleDone = async (todo: Todo) => {
     try {
       await api.patchTodo(todo.id, { status: todo.status === 'done' ? 'pending' : 'done' });
-      await loadTodos();
+      await queryClient.invalidateQueries({ queryKey: ['todos'] });
     } catch (e) {
       console.error('Failed to toggle todo:', e);
     }
@@ -147,7 +139,7 @@ function TodosPage() {
   const deleteTodo = async (id: string) => {
     try {
       await api.deleteTodo(id);
-      await loadTodos();
+      await queryClient.invalidateQueries({ queryKey: ['todos'] });
     } catch (e) {
       console.error('Failed to delete todo:', e);
     }

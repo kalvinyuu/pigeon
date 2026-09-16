@@ -1,5 +1,5 @@
 import { signal, computed } from "@preact/signals";
-import { runtimeBase } from "@shopg41/ui";
+import { runtimeBase, queryClient } from "@shopg41/ui";
 
 export interface EventData {
   id: number;
@@ -36,10 +36,14 @@ export function eventsForDate(year: number, month: string, day: number) {
 
 export async function fetchEvents() {
   try {
-    const res = await fetch("/api/events", { headers: tenantHeader() });
-    if (res.ok) {
-      eventsSignal.value = await res.json();
-    }
+    eventsSignal.value = await queryClient.fetchQuery({
+      queryKey: ["events"],
+      queryFn: async () => {
+        const res = await fetch("/api/events", { headers: tenantHeader() });
+        if (!res.ok) throw new Error(`Failed to load events (${res.status})`);
+        return (await res.json()) as EventData[];
+      },
+    });
   } catch (err) {
     console.error("Failed to fetch events:", err);
   }
@@ -54,6 +58,7 @@ export async function addEvent(data: Omit<EventData, "id">) {
   if (res.ok) {
     const newEvent = await res.json();
     eventsSignal.value = [...eventsSignal.value, newEvent];
+    queryClient.invalidateQueries({ queryKey: ["events"] });
     return newEvent;
   }
   return null;
@@ -70,6 +75,7 @@ export async function updateEvent(id: number, data: Partial<EventData>) {
     eventsSignal.value = eventsSignal.value.map((e) =>
       e.id === id ? { ...e, ...updated } : e
     );
+    queryClient.invalidateQueries({ queryKey: ["events"] });
     return updated;
   }
   return null;
@@ -82,6 +88,7 @@ export async function deleteEvent(id: number) {
   });
   if (res.ok) {
     eventsSignal.value = eventsSignal.value.filter((e) => e.id !== id);
+    queryClient.invalidateQueries({ queryKey: ["events"] });
     return true;
   }
   return false;

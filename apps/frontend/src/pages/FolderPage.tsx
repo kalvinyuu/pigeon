@@ -1,6 +1,6 @@
-import { useSignal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useSignal, useSignalEffect } from '@preact/signals';
 import { route } from 'preact-router';
+import { queryClient } from '@shopg41/ui';
 import { api, type Email } from '../lib/api';
 import { accounts, loadMailbox, folderByName } from '../lib/mailbox';
 import { EmailList } from '../components/EmailList';
@@ -16,6 +16,8 @@ function resolveName(folder?: string) {
 
 function FolderPage({ folder }: { folder?: string }) {
   const label = resolveName(folder);
+  const labelSignal = useSignal(label);
+  if (labelSignal.value !== label) labelSignal.value = label;
   const isDraftFolder = label.toLowerCase() === 'drafts';
 
   const emails = useSignal<Email[]>([]);
@@ -24,13 +26,17 @@ function FolderPage({ folder }: { folder?: string }) {
   const hasMore = useSignal(false);
 
   const load = async (reset: boolean) => {
-    const f = folderByName(label);
-    const data = await api.emails(f?.id, reset ? 0 : emails.value.length, 50);
+    const offset = reset ? 0 : emails.value.length;
+    const data = await queryClient.fetchQuery({
+      queryKey: ['emails', labelSignal.value, offset],
+      queryFn: () => api.emails(folderByName(labelSignal.value)?.id, offset, 50),
+    });
     emails.value = reset ? data.emails : [...emails.value, ...data.emails];
     hasMore.value = data.emails.length === 50;
   };
 
-  useEffect(() => {
+  useSignalEffect(() => {
+    labelSignal.value;
     loading.value = true;
     loadMailbox()
       .then(() => load(true))
@@ -38,7 +44,7 @@ function FolderPage({ folder }: { folder?: string }) {
       .finally(() => {
         loading.value = false;
       });
-  }, []);
+  });
 
   const open = (email: Email) => {
     if (isDraftFolder) {

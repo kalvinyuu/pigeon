@@ -16,7 +16,6 @@
     "preact": "^10.24.3",
     "@preact/signals": "^2.0.1",
     "preact-router": "^4.1.2",
-    "@tanstack/query-core": "^5.60.5",
     "better-auth": "^1.0.14",
     "@better-auth/stripe": "^1.6.25"
   },

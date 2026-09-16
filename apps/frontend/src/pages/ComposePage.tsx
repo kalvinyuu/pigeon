@@ -1,6 +1,6 @@
-import { useSignal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useSignal, useSignalEffect } from '@preact/signals';
 import { route } from 'preact-router';
+import { queryClient } from '@shopg41/ui';
 import { api } from '../lib/api';
 import { accounts, loadMailbox } from '../lib/mailbox';
 import './Compose.css';
@@ -27,7 +27,18 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
   const mode = getQuery().get('mode');
   const draftParam = getQuery().get('draft');
 
-  useEffect(() => {
+  const replyToSignal = useSignal(replyTo);
+  const modeSignal = useSignal(mode);
+  const draftParamSignal = useSignal(draftParam);
+  if (replyToSignal.value !== replyTo) replyToSignal.value = replyTo;
+  if (modeSignal.value !== mode) modeSignal.value = mode;
+  if (draftParamSignal.value !== draftParam) draftParamSignal.value = draftParam;
+
+  useSignalEffect(() => {
+    const draftParam = draftParamSignal.value;
+    const replyTo = replyToSignal.value;
+    const mode = modeSignal.value;
+
     draftId.value = '';
     savedFlash.value = '';
     to.value = '';
@@ -43,7 +54,10 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
 
       if (draftParam) {
         try {
-          const d = await api.email(draftParam);
+          const d = await queryClient.fetchQuery({
+            queryKey: ['email', draftParam],
+            queryFn: () => api.email(draftParam),
+          });
           draftId.value = draftParam;
           from.value = d.email.fromAddress || from.value;
           to.value = d.email.toAddress || '';
@@ -57,7 +71,10 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
 
       if (replyTo && mode) {
         try {
-          const d = await api.email(replyTo);
+          const d = await queryClient.fetchQuery({
+            queryKey: ['email', replyTo],
+            queryFn: () => api.email(replyTo),
+          });
           const e = d.email;
           const date = e.receivedAt ? new Date(e.receivedAt).toLocaleString() : '';
           const sender = e.fromName ? `${e.fromName} <${e.fromAddress}>` : e.fromAddress;
@@ -75,7 +92,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
         } catch {}
       }
     });
-  }, [replyTo, mode, draftParam]);
+  });
 
   const handleSend = async () => {
     if (!to.value.trim() || !subject.value.trim() || !from.value) return;
