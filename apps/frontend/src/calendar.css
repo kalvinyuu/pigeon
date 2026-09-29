@@ -2,17 +2,34 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+/* Seasonal band photos, vendored from Wikimedia Commons (public domain).
+ *  - snow:   "Winter landscape (18020874671)" — https://commons.wikimedia.org/wiki/File:Winter_landscape_(18020874671).jpg
+ *  - summer: "Summer landscape in mountains" — https://commons.wikimedia.org/wiki/File:Summer_landscape_in_mountains.jpg
+ *  - autumn: "Emerald Lake Fall Colors (9688657994)" (US National Park Service) — https://commons.wikimedia.org/wiki/File:Emerald_Lake_Fall_Colors_(9688657994).jpg
+ * Local copies so the calendar works offline and under the /pigeon/ path mount,
+ * where the old root-absolute /images/*.jpeg URLs never resolved.
+ */
 @theme {
-  --background-image-snow: url("/images/snow.jpeg");
-  --background-image-summer: url("/images/summer.jpeg");
-  --background-image-autumn: url("/images/autumn.jpeg");
+  --background-image-snow: url("./assets/seasons/snow.jpg");
+  --background-image-summer: url("./assets/seasons/summer.jpg");
+  --background-image-autumn: url("./assets/seasons/autumn.jpg");
 }
 
-/* ponytail: no preflight — scoped base rules instead; add preflight only if calendar styling drifts */
-.calendar-root,
-.calendar-root * {
-  border-style: solid;
-}
+/* Tailwind v4 sets border-style itself on `border`/`border-*` utilities, so the
+   old blanket `border-style: solid` (a no-preflight crutch) is gone — it was
+   painting 3px currentColor borders on every element inside the calendar. */
 .calendar-root table {
   border-collapse: collapse;
+}
+
+/* The calendar is a dark island inside the light app: native controls,
+   scrollbars and form widgets should render dark while it is on screen. */
+.calendar-root {
+  color-scheme: dark;
+}
+
+.calendar-root a,
+.calendar-root button,
+.calendar-root input {
+  touch-action: manipulation;
 }

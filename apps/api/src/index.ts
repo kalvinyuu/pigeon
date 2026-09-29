@@ -16,6 +16,7 @@ import eventsRoute from "./routes/events.js";
 import contactsRoute from "./routes/contacts.js";
 import dealsRoute from "./routes/deals.js";
 import adminPluginsRoute from "./routes/plugins.js";
+import ssoRoute from "./routes/sso.js";
 import { registerPlugins } from "./plugins/registry.js";
 
 const app = new Hono<{ Variables: AppVariables }>();
@@ -41,6 +42,10 @@ app.get("/api/openapi.json", (c) => {
   return c.json(specCache);
 });
 app.get("/api/docs", (c) => c.html(renderScalarDocs("Pigeon API Reference")));
+
+// SSO hand-off must run before tenantMiddleware: it carries its own
+// one-time auth and serves users who have no tenant on this host.
+app.route("/api", ssoRoute);
 
 app.use("/api/*", tenantMiddleware);
 

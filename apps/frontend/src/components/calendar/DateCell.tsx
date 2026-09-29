@@ -4,8 +4,19 @@ import {
   addEvent,
   type EventData,
 } from "@/signals/events";
+import { AppLink } from "@/components/ui";
 import Event from "./EventDisplay";
 import { useClickOutside } from "@/hooks/useClickOutside";
+
+const now = new Date();
+const TODAY = {
+  year: now.getFullYear(),
+  day: now.getDate(),
+  month: now.toLocaleString("en-US", { month: "long" }),
+};
+
+const FIELD =
+  "block w-full rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-sm text-white outline-none placeholder:text-white/40 focus:border-sky-400";
 
 function Modal({
   uuid,
@@ -40,39 +51,60 @@ function Modal({
   }
 
   return (
-    <div className="flex-col absolute left-0 top-full z-50 mt-1 w-52 bg-slate-500 p-6 rounded-md space-y-2 overflow-visible shadow-lg">
-      <p className="text-center">{uuid}</p>
-      <div className="flex-col space-y-2">
+    <div
+      role="dialog"
+      aria-label="Add event"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+      className="absolute left-0 top-full z-50 mt-2 w-56 space-y-3 rounded-xl border border-white/15 bg-slate-900/95 p-4 shadow-2xl backdrop-blur-xl"
+    >
+      <p className="text-center text-[11px] font-medium uppercase tracking-wider text-white/50">
+        {uuid}
+      </p>
+      <div className="flex flex-col space-y-2">
         <input
-          className="block"
-          placeholder=" Symbol"
+          name="emoji"
+          aria-label="Emoji"
+          autoComplete="off"
+          spellcheck={false}
+          placeholder="Emoji"
+          className={FIELD}
           value={emoji.value}
           onChange={(e) => (emoji.value = (e.target as HTMLInputElement).value)}
         />
         <input
-          className="block"
-          placeholder=" Event name"
+          name="name"
+          aria-label="Event name"
+          autoComplete="off"
+          placeholder="Event name"
+          className={FIELD}
           value={name.value}
           onChange={(e) => (name.value = (e.target as HTMLInputElement).value)}
         />
         <input
-          className="block"
-          placeholder=" Description"
+          name="description"
+          aria-label="Description"
+          autoComplete="off"
+          placeholder="Description"
+          className={FIELD}
           value={desc.value}
           onChange={(e) => (desc.value = (e.target as HTMLInputElement).value)}
         />
-        <div className="block space-x-4">
+        <div className="flex justify-end gap-2 pt-1">
           <button
-            className="bg-slate-100 py-1 px-2 rounded-lg"
+            type="button"
             onClick={onClose}
+            className="rounded-lg px-3 py-1.5 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
           >
             Cancel
           </button>
           <button
-            className="bg-slate-100 py-1 px-2 rounded-lg"
+            type="button"
             onClick={handleSubmit}
+            className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-sky-400"
           >
-            Confirm
+            Add Event
           </button>
         </div>
       </div>
@@ -99,20 +131,32 @@ export default function TableDate({
   const year = parseInt(parts[2]);
   const dayEvents = eventsForDate(year, month, day).value;
 
+  const isToday =
+    year === TODAY.year && month === TODAY.month && day === TODAY.day;
+
   return (
-    <div id={`${dist}-${uuid}`} className="relative">
-      <a
-        href={`/calendar/${year}/${month}/${day}`}
-        className="px-2 border-black border rounded-full m-2 w-min inline-block"
-      >
-        {dayNum}
-      </a>
-      <button
-        onClick={() => (showModal.value = true)}
-        className="px-1 text-sm hover:bg-slate-200 rounded"
-      >
-        +
-      </button>
+    <div id={`${dist}-${uuid}`} className="group relative px-0.5">
+      <div className="flex items-center gap-0.5">
+        <AppLink
+          href={`/calendar/${year}/${month}/${day}`}
+          aria-label={`${month} ${day}, ${year}`}
+          class={`grid h-7 w-7 place-items-center rounded-full text-[13px] transition-colors ${
+            isToday
+              ? "bg-sky-500 font-semibold text-white shadow-md shadow-sky-500/30"
+              : "text-white/85 hover:bg-white/15 hover:text-white"
+          }`}
+        >
+          {dayNum}
+        </AppLink>
+        <button
+          type="button"
+          aria-label={`Add event on ${month} ${day}, ${year}`}
+          onClick={() => (showModal.value = true)}
+          className="grid h-5 w-5 place-items-center rounded-full text-white/30 opacity-100 transition-all hover:bg-white/15 hover:text-white focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+        >
+          +
+        </button>
+      </div>
       {showModal.value && (
         <div
           ref={(el) => {

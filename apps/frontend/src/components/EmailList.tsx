@@ -1,5 +1,5 @@
 import type { Email } from '../lib/api';
-import './EmailList.css';
+import { AppLink, Button, EmptyState, IconButton, Loading } from './ui';
 
 interface EmailListProps {
   emails: Email[];
@@ -7,7 +7,6 @@ interface EmailListProps {
   hasMore: boolean;
   loadingMore: boolean;
   draftFolder: boolean;
-  onOpen: (email: Email) => void;
   onToggleStar: (email: Email) => void;
   onToggleRead: (email: Email) => void;
   onLoadMore: () => void;
@@ -31,68 +30,96 @@ function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function EmailList({ emails, loading, hasMore, loadingMore, draftFolder, onOpen, onToggleStar, onToggleRead, onLoadMore }: EmailListProps) {
+export function EmailList({
+  emails,
+  loading,
+  hasMore,
+  loadingMore,
+  draftFolder,
+  onToggleStar,
+  onToggleRead,
+  onLoadMore,
+}: EmailListProps) {
   if (loading) {
-    return <div class="inbox-loading">Loading...</div>;
+    return <Loading label="Loading messages…" />;
   }
 
   if (emails.length === 0) {
     return (
-      <div class="empty-state">
-        <p>No messages</p>
-      </div>
+      <EmptyState
+        title="No messages"
+        body={draftFolder ? 'Drafts you save appear here.' : 'Nothing in this folder yet.'}
+      />
     );
   }
 
   return (
     <div>
-      <div class="email-list">
-        {emails.map((email) => (
-          <div
-            key={email.id}
-            class={`email-item ${email.isRead ? '' : 'unread'}`}
-            onClick={() => onOpen(email)}
-          >
-            <div class="email-avatar">
-              {(email.fromName || email.fromAddress || '?')[0].toUpperCase()}
-            </div>
-            <div class="email-content">
-              <div class="email-header">
-                <span class="from">{email.fromName || email.fromAddress}</span>
-                <span class="date">{formatDate(email.receivedAt)}</span>
+      <ul class="overflow-hidden rounded-sg-lg border border-sg-border bg-sg-surface shadow-sg-sm">
+        {emails.map((email) => {
+          const unread = !email.isRead && !draftFolder;
+          const subject = email.subject || '(No subject)';
+          const href = draftFolder
+            ? `/compose?draft=${email.id}`
+            : `/email/${email.id}`;
+          return (
+            <li
+              key={email.id}
+              class={`relative flex items-center gap-4 border-b border-sg-border px-4 py-3 transition-colors last:border-b-0 hover:bg-sg-surface-muted ${
+                unread ? 'bg-sky-50/60' : ''
+              }`}
+            >
+              <AppLink
+                href={href}
+                aria-label={`Open “${subject}”`}
+                class="absolute inset-0"
+              />
+              <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sg-primary font-semibold text-white">
+                {(email.fromName || email.fromAddress || '?')[0].toUpperCase()}
+              </span>
+              <div class="pointer-events-none min-w-0 flex-1">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class={`truncate text-sm ${unread ? 'font-semibold' : ''} text-sg-text`}>
+                    {email.fromName || email.fromAddress}
+                  </span>
+                  <span class="shrink-0 text-xs text-sg-muted">
+                    {formatDate(email.receivedAt)}
+                  </span>
+                </div>
+                <p class={`truncate text-sm ${unread ? 'font-medium' : ''} text-sg-text`}>
+                  {subject}
+                </p>
+                <p class="truncate text-xs text-sg-muted">
+                  {email.preview}
+                  {email.size ? ` · ${formatSize(email.size)}` : ''}
+                </p>
               </div>
-              <div class="subject">{email.subject || '(No subject)'}</div>
-              <div class="preview">
-                {email.preview}
-                {email.size ? <span class="email-size"> · {formatSize(email.size)}</span> : null}
-              </div>
-            </div>
-            <div class="email-actions">
-              <button
-                class={`action-btn ${email.isStarred ? 'starred' : ''}`}
-                title={email.isStarred ? 'Unstar' : 'Star'}
-                onClick={(e) => { e.stopPropagation(); onToggleStar(email); }}
-              >
-                {email.isStarred ? '★' : '☆'}
-              </button>
-              {!draftFolder && (
-                <button
-                  class="action-btn"
-                  title={email.isRead ? 'Mark unread' : 'Mark read'}
-                  onClick={(e) => { e.stopPropagation(); onToggleRead(email); }}
+              <div class="relative z-10 flex shrink-0 items-center gap-0.5">
+                <IconButton
+                  label={email.isStarred ? 'Unstar' : 'Star'}
+                  class={email.isStarred ? 'text-amber-500' : ''}
+                  onClick={() => onToggleStar(email)}
                 >
-                  {email.isRead ? '◻' : '●'}
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+                  {email.isStarred ? '★' : '☆'}
+                </IconButton>
+                {!draftFolder && (
+                  <IconButton
+                    label={email.isRead ? 'Mark unread' : 'Mark read'}
+                    onClick={() => onToggleRead(email)}
+                  >
+                    {email.isRead ? '○' : '●'}
+                  </IconButton>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
       {hasMore && (
-        <div class="load-more-wrap">
-          <button class="load-more" onClick={onLoadMore} disabled={loadingMore}>
-            {loadingMore ? 'Loading...' : 'Load more'}
-          </button>
+        <div class="flex justify-center py-4">
+          <Button variant="secondary" onClick={onLoadMore} disabled={loadingMore}>
+            {loadingMore ? 'Loading…' : 'Load more'}
+          </Button>
         </div>
       )}
     </div>

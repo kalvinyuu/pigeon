@@ -1,9 +1,10 @@
 import { render } from 'preact';
-import '@shopg41/ui/tokens.css';
+import './app.css';
 import { createBaseHistory, installApiBasePrefix } from '@shopg41/ui';
 import Router, { Route } from 'preact-router';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import HomePage from './pages/HomePage';
 import InboxPage from './pages/InboxPage';
 import EmailPage from './pages/EmailPage';
 import ComposePage from './pages/ComposePage';
@@ -26,7 +27,7 @@ render(
     <Route path="/login" component={LoginPage} />
     <Route path="/register" component={RegisterPage} />
     <Route path="/" component={Layout} default>
-      <Route path="/" component={InboxPage} />
+      <Route path="/" component={HomePage} />
       <Route path="/inbox" component={InboxPage} />
       <Route path="/sent" component={FolderPage} />
       <Route path="/drafts" component={FolderPage} />

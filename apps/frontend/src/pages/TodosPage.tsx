@@ -1,7 +1,6 @@
 import { useSignal, useComputed } from '@preact/signals';
 import { queryClient, useQuery } from '@shopg41/ui';
 import { api, type Todo } from '../lib/api';
-import './FolderPage.css';
 
 const RECURRENCE_OPTIONS = [
   { value: 'none', label: 'Once' },
@@ -137,6 +136,7 @@ function TodosPage() {
   };
 
   const deleteTodo = async (id: string) => {
+    if (!confirm('Delete this todo?')) return;
     try {
       await api.deleteTodo(id);
       await queryClient.invalidateQueries({ queryKey: ['todos'] });
@@ -150,13 +150,13 @@ function TodosPage() {
     recurrenceDays.value = current.includes(day) ? current.filter(d => d !== day) : [...current, day].sort();
   };
 
-  const priorityColors: Record<string, string> = { low: '#9ca3af', medium: '#f59e0b', high: '#ef4444' };
+  const priorityColors: Record<string, string> = { low: 'var(--sg-color-text-muted)', medium: '#f59e0b', high: 'var(--sg-color-danger)' };
 
   return (
     <div class="todos-page">
       <div class="todos-header">
         <h2>Todos</h2>
-        <button class="compose-btn" onClick={openCreate}>+ Add Todo</button>
+        <button class="compose-btn" onClick={openCreate}>Add todo</button>
       </div>
 
       <div class="todos-filters">
@@ -164,6 +164,7 @@ function TodosPage() {
           <button
             key={f.key}
             class={`filter-btn ${filter.value === f.key ? 'active' : ''}`}
+            aria-pressed={filter.value === f.key}
             onClick={() => filter.value = f.key}
           >
             {f.label}
@@ -176,14 +177,16 @@ function TodosPage() {
           <input
             type="text"
             class="todo-form-title"
-            placeholder="Todo title..."
+            aria-label="Todo title"
+            placeholder="Todo title…"
             value={title}
             onInput={(e) => title.value = (e.target as HTMLInputElement).value}
             autoFocus
           />
           <textarea
             class="todo-form-desc"
-            placeholder="Description (optional)..."
+            aria-label="Description"
+            placeholder="Description (optional)…"
             value={description}
             rows={2}
             onInput={(e) => description.value = (e.target as HTMLTextAreaElement).value}
@@ -230,6 +233,7 @@ function TodosPage() {
                 <button
                   key={idx}
                   class={`day-btn ${recurrenceDays.value.includes(idx) ? 'active' : ''}`}
+                  aria-pressed={recurrenceDays.value.includes(idx)}
                   onClick={() => toggleRecurrenceDay(idx)}
                 >
                   {label}
@@ -247,7 +251,7 @@ function TodosPage() {
       )}
 
       {loading.value ? (
-        <div class="loading-state">Loading todos...</div>
+        <div class="loading-state">Loading todos…</div>
       ) : todos.value.length === 0 ? (
         <div class="empty-state">
           <p>No todos here. Add one above!</p>
@@ -259,10 +263,11 @@ function TodosPage() {
               <input
                 type="checkbox"
                 class="todo-checkbox"
+                aria-label={`Mark “${todo.title}” as ${todo.status === 'done' ? 'not done' : 'done'}`}
                 checked={todo.status === 'done'}
                 onChange={() => toggleDone(todo)}
               />
-              <div class="todo-content" onClick={() => openEdit(todo)}>
+              <button type="button" class="todo-content" onClick={() => openEdit(todo)}>
                 <span class="todo-title">{todo.title}</span>
                 <div class="todo-meta">
                   {todo.dueDate && <span class="todo-due">{formatDate(todo.dueDate)}</span>}
@@ -272,8 +277,8 @@ function TodosPage() {
                     </span>
                   )}
                 </div>
-              </div>
-              <button class="todo-delete" onClick={(e) => { e.stopPropagation(); deleteTodo(todo.id); }} title="Delete">
+              </button>
+              <button class="todo-delete" aria-label="Delete todo" onClick={() => deleteTodo(todo.id)}>
                 ✕
               </button>
             </div>
@@ -296,11 +301,11 @@ function TodosPage() {
         .todos-header h2 {
           margin: 0;
           font-size: 24px;
-          color: #1a1a2e;
+          color: var(--sg-color-text);
         }
         .compose-btn {
-          background: #4ade80;
-          color: #1a1a2e;
+          background: var(--sg-color-primary);
+          color: white;
           border: none;
           padding: 10px 20px;
           border-radius: 8px;
@@ -311,8 +316,8 @@ function TodosPage() {
         .compose-btn:disabled { opacity: 0.5; cursor: default; }
 
         .cancel-btn {
-          background: #e5e7eb;
-          color: #374151;
+          background: var(--sg-color-border);
+          color: var(--sg-color-text);
           border: none;
           padding: 10px 20px;
           border-radius: 8px;
@@ -329,24 +334,24 @@ function TodosPage() {
         }
         .filter-btn {
           padding: 6px 14px;
-          border: 1px solid #e5e7eb;
+          border: 1px solid var(--sg-color-border);
           border-radius: 20px;
-          background: white;
+          background: var(--sg-color-surface);
           font-size: 13px;
           cursor: pointer;
-          color: #64748b;
+          color: var(--sg-color-text-muted);
           transition: all 0.15s;
         }
-        .filter-btn:hover { border-color: #4ade80; color: #1a1a2e; }
+        .filter-btn:hover { border-color: var(--sg-color-primary); color: var(--sg-color-text); }
         .filter-btn.active {
-          background: #4ade80;
-          color: #1a1a2e;
-          border-color: #4ade80;
+          background: var(--sg-color-primary);
+          color: white;
+          border-color: var(--sg-color-primary);
         }
 
         .todo-form {
-          background: white;
-          border: 1px solid #e5e7eb;
+          background: var(--sg-color-surface);
+          border: 1px solid var(--sg-color-border);
           border-radius: 12px;
           padding: 20px;
           margin-bottom: 20px;
@@ -359,22 +364,22 @@ function TodosPage() {
           padding: 4px 0;
           margin-bottom: 8px;
           outline: none;
-          color: #1a1a2e;
+          color: var(--sg-color-text);
         }
-        .todo-form-title::placeholder { color: #9ca3af; }
+        .todo-form-title::placeholder { color: var(--sg-color-text-muted); }
         .todo-form-desc {
           width: 100%;
-          border: 1px solid #e5e7eb;
+          border: 1px solid var(--sg-color-border);
           border-radius: 6px;
           padding: 8px 12px;
           font-size: 14px;
           resize: none;
           outline: none;
-          color: #374151;
+          color: var(--sg-color-text);
           font-family: inherit;
           margin-bottom: 12px;
         }
-        .todo-form-desc:focus { border-color: #4ade80; }
+        .todo-form-desc:focus { border-color: var(--sg-color-primary); }
         .todo-form-row {
           display: flex;
           gap: 16px;
@@ -384,21 +389,21 @@ function TodosPage() {
         }
         .todo-form-row label {
           font-size: 13px;
-          color: #64748b;
+          color: var(--sg-color-text-muted);
           display: flex;
           align-items: center;
           gap: 6px;
         }
         .todo-form-row select,
         .todo-form-row input {
-          border: 1px solid #e5e7eb;
+          border: 1px solid var(--sg-color-border);
           border-radius: 6px;
           padding: 6px 10px;
           font-size: 14px;
           outline: none;
         }
         .todo-form-row select:focus,
-        .todo-form-row input:focus { border-color: #4ade80; }
+        .todo-form-row input:focus { border-color: var(--sg-color-primary); }
 
         .todo-recurrence-days {
           display: flex;
@@ -408,22 +413,22 @@ function TodosPage() {
         .day-btn {
           width: 38px;
           height: 32px;
-          border: 1px solid #e5e7eb;
+          border: 1px solid var(--sg-color-border);
           border-radius: 6px;
-          background: white;
+          background: var(--sg-color-surface);
           font-size: 12px;
           cursor: pointer;
-          color: #64748b;
+          color: var(--sg-color-text-muted);
         }
-        .day-btn:hover { border-color: #4ade80; }
-        .day-btn.active { background: #4ade80; color: #1a1a2e; border-color: #4ade80; }
+        .day-btn:hover { border-color: var(--sg-color-primary); }
+        .day-btn.active { background: var(--sg-color-primary); color: white; border-color: var(--sg-color-primary); }
 
         .todo-form-actions {
           display: flex;
           justify-content: flex-end;
           gap: 8px;
           padding-top: 12px;
-          border-top: 1px solid #f3f4f6;
+          border-top: 1px solid var(--sg-color-border);
         }
 
         .todos-list {
@@ -436,20 +441,20 @@ function TodosPage() {
           align-items: flex-start;
           gap: 12px;
           padding: 14px 16px;
-          background: white;
-          border: 1px solid #e5e7eb;
+          background: var(--sg-color-surface);
+          border: 1px solid var(--sg-color-border);
           border-left-width: 3px;
           border-radius: 8px;
           transition: border-color 0.15s;
         }
-        .todo-item:hover { border-color: #d1d5db; }
-        .todo-item.done .todo-title { text-decoration: line-through; color: #9ca3af; }
+        .todo-item:hover { border-color: var(--sg-color-border-strong); }
+        .todo-item.done .todo-title { text-decoration: line-through; color: var(--sg-color-text-muted); }
 
         .todo-checkbox {
           margin-top: 2px;
           width: 18px;
           height: 18px;
-          accent-color: #4ade80;
+          accent-color: var(--sg-color-primary);
           cursor: pointer;
           flex-shrink: 0;
         }
@@ -458,10 +463,15 @@ function TodosPage() {
           flex: 1;
           min-width: 0;
           cursor: pointer;
+          background: none;
+          border: none;
+          padding: 0;
+          text-align: left;
+          font: inherit;
         }
         .todo-title {
           font-size: 15px;
-          color: #1a1a2e;
+          color: var(--sg-color-text);
           display: block;
           margin-bottom: 4px;
         }
@@ -472,29 +482,29 @@ function TodosPage() {
         }
         .todo-due {
           font-size: 12px;
-          color: #6b7280;
+          color: var(--sg-color-text-muted);
         }
         .todo-recurrence {
           font-size: 12px;
-          color: #8b5cf6;
+          color: var(--sg-color-primary);
         }
 
         .todo-delete {
           border: none;
           background: none;
-          color: #d1d5db;
+          color: var(--sg-color-border-strong);
           cursor: pointer;
           padding: 4px 6px;
           font-size: 14px;
           flex-shrink: 0;
           border-radius: 4px;
         }
-        .todo-delete:hover { color: #ef4444; background: #fef2f2; }
+        .todo-delete:hover { color: var(--sg-color-danger); background: var(--sg-color-surface-muted); }
 
         .loading-state, .empty-state {
           text-align: center;
           padding: 48px 0;
-          color: #9ca3af;
+          color: var(--sg-color-text-muted);
           font-size: 15px;
         }
       `}</style>

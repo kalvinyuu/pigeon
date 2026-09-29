@@ -1,15 +1,5 @@
-import { computeCalendar, months } from "./Grid";
+import { computeCalendar, months, WeekHead } from "./Grid";
 import TableDate from "./DateCell";
-
-const weekDays = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
 
 export default function MonthGrid({
   month,
@@ -28,21 +18,7 @@ export default function MonthGrid({
   return (
     <table className="table-fixed w-full">
       <thead>
-        <tr>
-          {weekDays.map((day) => (
-            <th
-              key={day}
-              className={`border-y-2 border-gray-600 px-2 py-1.5 font-mono font-medium ${
-                day === "Sunday" || day === "Saturday"
-                  ? "text-indigo-300"
-                  : "text-slate-300"
-              }`}
-            >
-              <span>{day[0]}</span>
-              <span className="collapse md:visible">{day.slice(1, 3)}</span>
-            </th>
-          ))}
-        </tr>
+        <WeekHead />
       </thead>
       <tbody>
         {monCal[i].map((week, j) => (
@@ -71,7 +47,7 @@ export default function MonthGrid({
               }
 
               return (
-                <td key={k} className="border-t border-gray-600">
+                <td key={k} className="p-0.5 align-top">
                   <TableDate dist={dist} uuid={uuid} />
                 </td>
               );

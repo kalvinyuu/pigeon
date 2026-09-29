@@ -1,6 +1,7 @@
 import { useSignal, useSignalEffect } from "@preact/signals";
 import { useQuery } from "@shopg41/ui";
 import { eventsForDate, fetchEvents } from "@/signals/events";
+import { AppLink } from "@/components/ui";
 import { Alt } from "./EventDisplay";
 import { months } from "./Grid";
 
@@ -45,33 +46,42 @@ export default function DayView({
   });
 
   if (monthIdx === -1 || day < 1 || day > monLen[monthIdx]) {
-    return <h1 className="text-center mt-20 text-xl">Invalid date</h1>;
+    return (
+      <div className="py-20 text-center">
+        <h1 className="text-xl text-white/70">Invalid date</h1>
+      </div>
+    );
   }
 
   const dayEvents = eventsForDate(year, month, day).value;
-  const dateKey = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const longDate = new Intl.DateTimeFormat(undefined, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(year, monthIdx, day));
 
   return (
-    <div className="bg-gray-800 min-h-screen pt-16 text-white">
-      <div className="max-w-2xl mx-auto px-4">
-        <a
+    <div className="py-10 text-white">
+      <div className="mx-auto max-w-2xl px-4">
+        <AppLink
           href={`/calendar/${year}/${month}`}
-          className="text-sm text-blue-400 hover:underline"
+          class="text-sm text-sky-300 transition-colors hover:text-sky-200"
         >
           ← {month} {year}
-        </a>
-        <h1 className="text-2xl font-bold mt-2 mb-6">
-          {day} {month} {year}
+        </AppLink>
+        <h1 className="font-display mb-6 mt-2 text-2xl font-semibold tracking-tight">
+          {longDate}
         </h1>
 
         {dayEvents.length === 0 ? (
-          <p className="text-gray-400 text-sm">No events this day.</p>
+          <p className="text-sm text-white/50">No events this day.</p>
         ) : (
           <ul className="space-y-3">
             {dayEvents.map((event) => (
               <li
                 key={event.id}
-                className="relative bg-gray-700 rounded-lg p-4"
+                className="relative rounded-xl border border-white/10 bg-slate-900/55 p-4 shadow-lg backdrop-blur-xl"
               >
                 <Alt event={event} />
               </li>
@@ -80,13 +90,16 @@ export default function DayView({
         )}
 
         <div className="mt-8">
-          <h2 className="text-lg font-semibold mb-3">Todos</h2>
+          <h2 className="mb-3 text-lg font-semibold">Todos</h2>
           {todos.value.length === 0 ? (
-            <p className="text-gray-400 text-sm">No todos due this day.</p>
+            <p className="text-sm text-white/50">No todos due this day.</p>
           ) : (
             <ul className="space-y-2">
               {todos.value.map((t) => (
-                <li key={t.id} className="bg-gray-700 rounded-lg p-3 text-sm">
+                <li
+                  key={t.id}
+                  className="truncate rounded-xl border border-white/10 bg-slate-900/55 p-3 text-sm shadow-lg backdrop-blur-xl"
+                >
                   {t.title}
                 </li>
               ))}

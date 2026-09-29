@@ -73,6 +73,36 @@ accounts.post("/", async (c) => {
   return c.json({ success: true, id });
 });
 
+// Manual approval. There is no domain-control check behind this: the owner of
+// the mailbox confirms the address themselves. `is_verified` is advisory — the
+// email worker accepts mail for any matching account row.
+accounts.post("/:id/verify", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Unauthorized" }, 401);
+  const tenantId = getTenantId(c);
+  const id = c.req.param("id");
+
+  const owned = await db
+    .select({ id: schema.emailAccounts.id })
+    .from(schema.emailAccounts)
+    .where(
+      and(
+        eq(schema.emailAccounts.id, id),
+        eq(schema.emailAccounts.userId, userId),
+        tenantFilter(schema.emailAccounts.tenantId, tenantId),
+      ),
+    )
+    .limit(1);
+  if (owned.length === 0) return c.json({ error: "Not found" }, 404);
+
+  await db
+    .update(schema.emailAccounts)
+    .set({ isVerified: true, updatedAt: new Date() })
+    .where(eq(schema.emailAccounts.id, id));
+
+  return c.json({ success: true, isVerified: true });
+});
+
 accounts.delete("/:id", async (c) => {
   const userId = await getUserId(c);
   if (!userId) return c.json({ error: "Unauthorized" }, 401);
@@ -110,7 +140,7 @@ accounts.delete("/:id", async (c) => {
     ...emailRows.map((r) => r.r2Key),
     ...attRows.map((r) => r.r2Key),
     ...sentRows.map((r) => r.r2Key),
-  ].filter(Boolean);
+  ].filter((key): key is string => Boolean(key));
 
   await deleteObjects(keys);
   await db.delete(schema.emailAccounts).where(eq(schema.emailAccounts.id, id));

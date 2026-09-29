@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/ui";
 import TableDate from "./DateCell";
 
 const weekDays = [
@@ -17,25 +18,34 @@ interface MonthProps {
   monCal: number[][][];
 }
 
+export function WeekHead() {
+  return (
+    <tr>
+      {weekDays.map((day) => (
+        <th
+          key={day}
+          className={`px-1 pb-1.5 pt-3 text-[11px] font-medium ${
+            day === "Sunday" || day === "Saturday"
+              ? "text-sky-300/60"
+              : "text-white/35"
+          }`}
+        >
+          <span>{day[0]}</span>
+          <span className="collapse md:visible">{day.slice(1, 3)}</span>
+        </th>
+      ))}
+    </tr>
+  );
+}
+
 function Month({ i, month, year, monCal }: MonthProps) {
   return (
     <table className="table-fixed w-full wrapper">
+      <caption className="sr-only">
+        {month} {year}
+      </caption>
       <thead>
-        <tr>
-          {weekDays.map((day) => (
-            <th
-              key={day}
-              className={`border-y-2 border-black px-2 py-1.5 font-mono font-medium mx-2 ${
-                day === "Sunday" || day === "Saturday"
-                  ? "text-indigo-900"
-                  : "text-slate-900"
-              }`}
-            >
-              <span>{day[0]}</span>
-              <span className="collapse md:visible">{day.slice(1, 3)}</span>
-            </th>
-          ))}
-        </tr>
+        <WeekHead />
       </thead>
       <tbody>
         {monCal[i].map((week, j) => (
@@ -44,7 +54,7 @@ function Month({ i, month, year, monCal }: MonthProps) {
               const p = j * 7 + (k + 1);
               if (theDay > 13 && theDay > p && i === 0) {
                 return (
-                  <td key={k} className="border-t border-black whitespace-nowrap">
+                  <td key={k} className="p-0.5 align-top whitespace-nowrap">
                     <TableDate
                       dist="cc"
                       uuid={`${theDay}-${months[11]}-${year - 1}`}
@@ -53,7 +63,7 @@ function Month({ i, month, year, monCal }: MonthProps) {
                 );
               } else if (theDay > 13 && theDay > p) {
                 return (
-                  <td key={k} className="border-t border-black whitespace-nowrap">
+                  <td key={k} className="p-0.5 align-top whitespace-nowrap">
                     <TableDate
                       dist="cc"
                       uuid={`${theDay}-${months[i - 1]}-${year}`}
@@ -62,7 +72,7 @@ function Month({ i, month, year, monCal }: MonthProps) {
                 );
               } else if (theDay < 14 && p > monCal[i].length && i === 11) {
                 return (
-                  <td key={k} className="border-t border-black whitespace-nowrap">
+                  <td key={k} className="p-0.5 align-top whitespace-nowrap">
                     <TableDate
                       dist="cc"
                       uuid={`${theDay}-${months[0]}-${year + 1}`}
@@ -71,7 +81,7 @@ function Month({ i, month, year, monCal }: MonthProps) {
                 );
               } else if (theDay < 14 && p > monCal[i].length) {
                 return (
-                  <td key={k} className="border-t border-black whitespace-nowrap">
+                  <td key={k} className="p-0.5 align-top whitespace-nowrap">
                     <TableDate
                       dist="cc"
                       uuid={`${theDay}-${months[i + 1]}-${year}`}
@@ -80,7 +90,7 @@ function Month({ i, month, year, monCal }: MonthProps) {
                 );
               } else {
                 return (
-                  <td key={k} className="border-t border-black whitespace-nowrap">
+                  <td key={k} className="p-0.5 align-top whitespace-nowrap">
                     <TableDate
                       dist="gen"
                       uuid={`${theDay}-${month}-${year}`}
@@ -100,33 +110,35 @@ function GridSection({
   start,
   end,
   pic,
-  col,
   year,
   monCal,
 }: {
   year: number;
   pic: string;
-  col: string;
   start: number;
   end: number;
   monCal: number[][][];
 }) {
   return (
-    <div
-      className={`block relative max-md:flex max-md:flex-col md:grid md:grid-cols-2 place-content-evenly bg-fixed gap-y-16 bg-center bg-no-repeat w-full place-items-center p-8 gap-x-4 ${pic} bg-cover`}
-    >
-      {months.slice(start, end + 1).map((month, i) => (
-        <div
-          key={i}
-          className={`relative block w-full mx-8 border border-black ${col}`}
-        >
-          <a className="block text-center py-1.5" href={`/calendar/${year}/${month}`}>
-            {month}
-          </a>
-          <Month i={i + start} month={month} year={year} monCal={monCal} />
-        </div>
-      ))}
-    </div>
+    <section className={`relative bg-scroll bg-center bg-cover md:bg-fixed ${pic}`}>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/30 to-slate-950/75" />
+      <div className="relative grid grid-cols-1 gap-6 p-6 md:grid-cols-2 md:gap-8 md:p-10">
+        {months.slice(start, end + 1).map((month, i) => (
+          <div
+            key={i}
+            className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/55 shadow-2xl backdrop-blur-xl"
+          >
+            <AppLink
+              class="font-display block border-b border-white/10 py-2.5 text-center text-lg text-white/90 transition-colors hover:bg-white/5 hover:text-white"
+              href={`/calendar/${year}/${month}`}
+            >
+              {month}
+            </AppLink>
+            <Month i={i + start} month={month} year={year} monCal={monCal} />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -213,12 +225,11 @@ export default function TriGrid({ year }: { year: number }) {
   const { monCal } = computeCalendar(year);
 
   return (
-    <div id="home" className="bg-slate-400 overflow-visible pt-12">
+    <div id="home" className="bg-slate-950 overflow-visible">
       <GridSection
         start={0}
         end={3}
         pic="bg-snow"
-        col="bg-[#666666]/60"
         year={year}
         monCal={monCal}
       />
@@ -226,7 +237,6 @@ export default function TriGrid({ year }: { year: number }) {
         start={4}
         end={7}
         pic="bg-summer"
-        col="bg-[#666666]/60"
         year={year}
         monCal={monCal}
       />
@@ -234,7 +244,6 @@ export default function TriGrid({ year }: { year: number }) {
         start={8}
         end={11}
         pic="bg-autumn"
-        col="bg-[#666666]/60"
         year={year}
         monCal={monCal}
       />

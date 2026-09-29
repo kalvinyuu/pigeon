@@ -1,6 +1,7 @@
 import { and, eq, desc, or } from "drizzle-orm";
 import { schema } from "@shopg41/db";
 import { db } from "../auth/index.js";
+import { tenantFilter } from "./auth.js";
 
 const normalize = (addr: string) => (addr || "").trim().toLowerCase();
 
@@ -12,6 +13,10 @@ export async function captureContactFromEmail(
 ): Promise<number | null> {
   const addr = normalize(email);
   if (!addr || !addr.includes("@")) return null;
+  // contacts.tenant_id is NOT NULL, so there is no row we could write without a
+  // tenant. Bail before the queries: eq(column, null) would match nothing and
+  // the insert would fail on the constraint.
+  if (tenantId == null) return null;
 
   const own = await db
     .select({ id: schema.emailAccounts.id })
@@ -74,7 +79,7 @@ export async function contactEmails(
     .where(
       and(
         or(eq(schema.emails.fromAddress, addr), eq(schema.emails.toAddress, addr)),
-        eq(schema.emails.tenantId, tenantId),
+        tenantFilter(schema.emails.tenantId, tenantId),
         eq(schema.emails.isDeleted, false),
       ),
     )

@@ -168,6 +168,28 @@ registerRoute({
 });
 
 registerRoute({
+  method: "POST",
+  path: "/api/accounts/:id/verify",
+  summary: "Approve an email account",
+  description:
+    "Marks the account as verified. Advisory only: the inbound worker accepts mail for any matching account row regardless of this flag.",
+  tags: ["Accounts"],
+  security: cookieAuth,
+  parameters: [idSchema()],
+  responses: {
+    200: jsonResponse("Approved", {
+      type: "object",
+      properties: {
+        success: { type: "boolean" },
+        isVerified: { type: "boolean" },
+      },
+    }),
+    401: unauthorized,
+    404: notFound,
+  },
+});
+
+registerRoute({
   method: "DELETE",
   path: "/api/accounts/:id",
   summary: "Remove an email account",

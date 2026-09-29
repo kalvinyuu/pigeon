@@ -139,6 +139,10 @@ export const api = {
     return (await handle(await fetch('/api/accounts'))).accounts || [];
   },
 
+  async verifyAccount(id: string): Promise<void> {
+    await handle(await fetch(`/api/accounts/${id}/verify`, { method: 'POST' }));
+  },
+
   async folders(accountId: string): Promise<Folder[]> {
     return (await handle(await fetch(`/api/folders?accountId=${encodeURIComponent(accountId)}`))).folders || [];
   },

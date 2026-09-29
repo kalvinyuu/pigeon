@@ -18,18 +18,20 @@ contacts.get("/", async (c) => {
   const limit = Math.min(parseInt(c.req.query("limit") || "100") || 100, 500);
   const offset = parseInt(c.req.query("offset") || "0");
 
-  const conditions = [tenantFilter(schema.contacts.tenantId, tenantId)];
+  const conditions: SQL[] = [tenantFilter(schema.contacts.tenantId, tenantId)];
   if (q) {
     const pattern = `%${q}%`;
-    conditions.push(
-      or(ilike(schema.contacts.name, pattern), ilike(schema.contacts.email, pattern)),
+    const match = or(
+      ilike(schema.contacts.name, pattern),
+      ilike(schema.contacts.email, pattern),
     );
+    if (match) conditions.push(match);
   }
 
   const rows = await db
     .select()
     .from(schema.contacts)
-    .where(and(...(conditions.filter(Boolean) as SQL[])))
+    .where(and(...conditions))
     .orderBy(desc(schema.contacts.lastActivity), desc(schema.contacts.createdAt))
     .limit(limit)
     .offset(offset);

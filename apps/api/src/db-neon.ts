@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { drizzle } from "drizzle-orm/neon-http";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { neon } from "@neondatabase/serverless";
 import * as schema from "@shopg41/db/schema";
 
@@ -12,12 +12,15 @@ type QueryDb = AnyDb;
 // While set, every `db.*` call made via `createDb`'s proxy delegates to the
 // tenant transaction, so RLS policies apply.
 const tenantContext = new AsyncLocalStorage<QueryDb | null>();
+// Deliberate cross-tenant work. Wins over tenantContext, same precedence as
+// packages/db.
+const platformContext = new AsyncLocalStorage<QueryDb | null>();
 
 export function createDb(databaseUrl: string) {
   const base = drizzle(neon(databaseUrl), { schema });
   const proxy = new Proxy(base, {
     get(target, prop) {
-      const ctx = tenantContext.getStore();
+      const ctx = platformContext.getStore() ?? tenantContext.getStore();
       const src = ctx ?? target;
       const value = Reflect.get(src, prop, src);
       return typeof value === "function" ? value.bind(src) : value;
@@ -51,12 +54,37 @@ export function withTenant<T>(tenantId: number, fn: () => Promise<T> | T): Promi
   const tenantUrl = process.env.TENANT_DATABASE_URL;
   if (!tenantUrl) return Promise.resolve(fn());
 
-  return runTenantTransaction(tenantUrl, tenantId, fn);
+  return runScopedTransaction(
+    tenantUrl,
+    sql`select set_config('app.tenant_id', ${String(tenantId)}, true)`,
+    tenantContext,
+    fn,
+  );
 }
 
-async function runTenantTransaction<T>(
+/**
+ * Deliberate cross-tenant work: a transaction carrying `app.scope='platform'`,
+ * which the RLS policies admit. Same contract as packages/db's withPlatform —
+ * every call site must be a reviewable one. Audit with:
+ *   grep -rn "withPlatform(" --include=*.ts .
+ * The Neon HTTP driver has no interactive transactions, so this opens the same
+ * short-lived WebSocket Pool that withTenant uses.
+ */
+export function withPlatform<T>(fn: () => Promise<T> | T): Promise<T> {
+  if (platformContext.getStore()) return Promise.resolve(fn());
+
+  return runScopedTransaction(
+    process.env.TENANT_DATABASE_URL || resolveDatabaseUrl(),
+    sql`select set_config('app.scope', 'platform', true)`,
+    platformContext,
+    fn,
+  );
+}
+
+async function runScopedTransaction<T>(
   url: string,
-  tenantId: number,
+  scope: SQL,
+  ctx: AsyncLocalStorage<QueryDb | null>,
   fn: () => Promise<T> | T,
 ): Promise<T> {
   const { Pool, neonConfig } = await import("@neondatabase/serverless");
@@ -70,8 +98,8 @@ async function runTenantTransaction<T>(
   try {
     const wsDb = drizzleWs(pool, { schema });
     return await wsDb.transaction(async (tx) => {
-      await tx.execute(sql`select set_config('app.tenant_id', ${String(tenantId)}, true)`);
-      return tenantContext.run(tx as unknown as QueryDb, () => fn());
+      await tx.execute(scope);
+      return ctx.run(tx as unknown as QueryDb, () => fn());
     });
   } finally {
     await pool.end();

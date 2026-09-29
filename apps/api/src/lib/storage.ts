@@ -7,15 +7,19 @@ const accessKeyId = process.env.R2_ACCESS_KEY_ID;
 const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
 const bucket = process.env.R2_BUCKET;
 
-const useR2 = Boolean(endpoint && accessKeyId && secretAccessKey && bucket);
-
-const s3 = useR2
-  ? new S3Client({
+// The chain doubles as a narrowing guard: R2_* are optional strings, but the
+// AWS SDK's credentials require both keys, so only construct the client when
+// every variable is really set.
+const s3 =
+  endpoint && accessKeyId && secretAccessKey && bucket
+    ? new S3Client({
       region: "auto",
       endpoint,
       credentials: { accessKeyId, secretAccessKey },
     })
-  : null;
+    : null;
+
+const useR2 = s3 !== null;
 
 const localDir = process.env.LOCAL_STORAGE_DIR || join(process.cwd(), ".data", "storage");
 

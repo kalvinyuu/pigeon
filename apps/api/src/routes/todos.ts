@@ -236,10 +236,13 @@ todos.patch("/:id", async (c) => {
     await db.update(schema.todos).set(updates).where(eq(schema.todos.id, id));
   }
 
-  if (status === "done" && current.recurrenceType !== "none") {
+  // recurrence_type defaults to "none" in the schema but is nullable in the
+  // column type, so treat a missing value as "none" (no repeat).
+  const currentRecurrence = current.recurrenceType ?? "none";
+  if (status === "done" && currentRecurrence !== "none") {
     const nextDue = computeNextDue(
       current.dueDate ? new Date(current.dueDate) : null,
-      current.recurrenceType,
+      currentRecurrence,
       current.recurrenceInterval ?? 1,
       current.recurrenceDays ?? null,
     );
@@ -253,7 +256,7 @@ todos.patch("/:id", async (c) => {
         status: "pending",
         priority: current.priority,
         dueDate: nextDue,
-        recurrenceType: current.recurrenceType,
+        recurrenceType: currentRecurrence,
         recurrenceInterval: current.recurrenceInterval ?? 1,
         recurrenceDays: current.recurrenceDays,
         tenantId,

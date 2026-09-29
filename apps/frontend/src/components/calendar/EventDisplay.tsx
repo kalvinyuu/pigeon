@@ -2,6 +2,75 @@ import { useSignal } from "@preact/signals";
 import { updateEvent, deleteEvent, type EventData } from "@/signals/events";
 import { useClickOutside } from "@/hooks/useClickOutside";
 
+const FIELD =
+  "w-full rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-sm text-white outline-none placeholder:text-white/40 focus:border-sky-400";
+
+function confirmDelete(id: number) {
+  if (confirm("Delete this event?")) deleteEvent(id);
+}
+
+function EditFields({
+  event,
+  onDone,
+}: {
+  event: EventData;
+  onDone: () => void;
+}) {
+  return (
+    <>
+      <input
+        name="emoji"
+        aria-label="Emoji"
+        autoComplete="off"
+        placeholder="Emoji"
+        class={FIELD}
+        value={event.emoji}
+        onInput={(e) =>
+          updateEvent(event.id, { emoji: (e.target as HTMLInputElement).value })
+        }
+      />
+      <input
+        name="name"
+        aria-label="Event name"
+        autoComplete="off"
+        placeholder="Event name"
+        class={FIELD}
+        value={event.name}
+        onInput={(e) =>
+          updateEvent(event.id, { name: (e.target as HTMLInputElement).value })
+        }
+      />
+      <input
+        name="description"
+        aria-label="Description"
+        autoComplete="off"
+        placeholder="Description"
+        class={FIELD}
+        value={event.desc}
+        onInput={(e) =>
+          updateEvent(event.id, { desc: (e.target as HTMLInputElement).value })
+        }
+      />
+      <div class="flex justify-end gap-3 pt-1 text-xs">
+        <button
+          type="button"
+          onClick={onDone}
+          class="rounded-lg px-2 py-1 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          Done
+        </button>
+        <button
+          type="button"
+          onClick={() => confirmDelete(event.id)}
+          class="rounded-lg px-2 py-1 text-red-300 transition-colors hover:bg-white/10 hover:text-red-200"
+        >
+          Delete
+        </button>
+      </div>
+    </>
+  );
+}
+
 interface EventProps {
   event: EventData;
 }
@@ -15,55 +84,55 @@ export default function CalendarEvent({ event }: EventProps) {
 
   if (isEditing.value) {
     return (
-      <span className="flex flex-col absolute">
-        <input
-          value={event.emoji}
-          onChange={(e) =>
-            updateEvent(event.id, { emoji: (e.target as HTMLInputElement).value })
-          }
-        />
-        <input
-          value={event.name}
-          onChange={(e) =>
-            updateEvent(event.id, { name: (e.target as HTMLInputElement).value })
-          }
-        />
-        <input
-          value={event.desc}
-          onChange={(e) =>
-            updateEvent(event.id, { desc: (e.target as HTMLInputElement).value })
-          }
-        />
-        <span>
-          <button onClick={() => (isEditing.value = false)}>save</button>
-          <button onClick={() => deleteEvent(event.id)}>remove</button>
-        </span>
-      </span>
+      <div class="absolute left-0 top-full z-50 mt-2 flex w-56 flex-col gap-2 rounded-xl border border-white/15 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-xl">
+        <EditFields event={event} onDone={() => (isEditing.value = false)} />
+      </div>
     );
   }
 
   return (
-    <span className="relative inline-block">
-      <a
+    <span class="relative inline-block">
+      <button
+        type="button"
+        aria-label={`Event: ${event.name || "untitled"}`}
+        aria-expanded={isVisible.value}
         onClick={() => (isVisible.value = true)}
-        className="rounded border border-black inline max-h-11 whitespace-nowrap cursor-pointer"
+        class="mt-0.5 flex max-w-full items-center truncate rounded-full bg-white/10 px-1.5 py-px text-[11px] text-white/80 transition-colors hover:bg-white/20 hover:text-white"
       >
-        {event.emoji}
-      </a>
+        {event.emoji || event.name || "•"}
+      </button>
       {isVisible.value && (
         <div
           ref={(el) => {
             ref.value = el;
           }}
-          className="overflow-visible absolute left-0 top-full z-50 mt-1 bg-white text-black p-8 rounded shadow-lg"
+          role="dialog"
+          aria-label="Event details"
+          class="absolute left-0 top-full z-50 mt-2 w-56 rounded-xl border border-white/15 bg-slate-900/95 p-4 text-white shadow-2xl backdrop-blur-xl"
         >
-          <div>
-            <h3>{event.name}</h3>
-            <p>{event.desc}</p>
-          </div>
-          <div>
-            <button onClick={() => (isEditing.value = true)}>edit</button>
-            <button onClick={() => deleteEvent(event.id)}>remove</button>
+          <h3 class="truncate text-sm font-semibold">
+            {event.name || "Untitled"}
+          </h3>
+          {event.desc && (
+            <p class="mt-1 max-h-32 overflow-y-auto text-xs leading-relaxed break-words text-white/70">
+              {event.desc}
+            </p>
+          )}
+          <div class="mt-3 flex justify-end gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => (isEditing.value = true)}
+              class="text-white/70 transition-colors hover:text-white"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => confirmDelete(event.id)}
+              class="text-red-300 transition-colors hover:text-red-200"
+            >
+              Delete
+            </button>
           </div>
         </div>
       )}
@@ -78,46 +147,49 @@ interface AltProps {
 export function Alt({ event }: AltProps) {
   const isEditing = useSignal(false);
 
+  if (isEditing.value) {
+    return (
+      <div class="flex flex-col gap-2">
+        <EditFields event={event} onDone={() => (isEditing.value = false)} />
+      </div>
+    );
+  }
+
   return (
     <div>
-      {isEditing.value ? (
-        <div className="flex flex-col absolute">
-          <input
-            value={event.emoji}
-            onChange={(e) =>
-              updateEvent(event.id, { emoji: (e.target as HTMLInputElement).value })
-            }
-          />
-          <input
-            value={event.name}
-            onChange={(e) =>
-              updateEvent(event.id, { name: (e.target as HTMLInputElement).value })
-            }
-          />
-          <input
-            value={event.desc}
-            onChange={(e) =>
-              updateEvent(event.id, { desc: (e.target as HTMLInputElement).value })
-            }
-          />
-          <div>
-            <button onClick={() => (isEditing.value = false)}>save</button>
-            <button onClick={() => deleteEvent(event.id)}>remove</button>
-          </div>
+      <div class="flex items-start gap-3">
+        {event.emoji && (
+          <span class="text-xl" aria-hidden="true">
+            {event.emoji}
+          </span>
+        )}
+        <div class="min-w-0">
+          <h3 class="truncate text-sm font-semibold text-white">
+            {event.name || "Untitled"}
+          </h3>
+          {event.desc && (
+            <p class="mt-1 text-sm leading-relaxed break-words text-white/70">
+              {event.desc}
+            </p>
+          )}
         </div>
-      ) : (
-        <div>
-          {event.emoji}
-          <div>
-            <h3>{event.name}</h3>
-            <p>{event.desc}</p>
-          </div>
-          <div>
-            <button onClick={() => (isEditing.value = true)}>edit</button>
-            <button onClick={() => deleteEvent(event.id)}>remove</button>
-          </div>
-        </div>
-      )}
+      </div>
+      <div class="mt-3 flex justify-end gap-3 text-xs">
+        <button
+          type="button"
+          onClick={() => (isEditing.value = true)}
+          class="text-white/70 transition-colors hover:text-white"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => confirmDelete(event.id)}
+          class="text-red-300 transition-colors hover:text-red-200"
+        >
+          Delete
+        </button>
+      </div>
     </div>
   );
 }

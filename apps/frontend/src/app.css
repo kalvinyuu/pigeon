@@ -1,0 +1,57 @@
+/* Pigeon's global stylesheet.
+ *
+ * Deliberately NOT `@import "tailwindcss"` — that pulls in preflight, which
+ * would reset the ~1300 lines of hand-written CSS in components/*.css and
+ * pages/*.css. Only the theme and utilities layers are imported, which is the
+ * same trade calendar.css already makes.
+ *
+ * The app's own stylesheets are unlayered, so they still win over anything
+ * Tailwind emits here — a pigeon class named `block` or `inline` keeps its own
+ * rule. ponytail: revisit if the hand-written CSS is ever retired.
+ */
+@layer base, theme, utilities;
+
+@import "@shopg41/ui/tokens.css";
+@import "@fontsource-variable/fraunces";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Tailwind only scans this app's own source. Without this, any utility used
+   solely inside a @shopg41/ui component is never generated and that component
+   renders unstyled — silently, with no build error. */
+@source "../node_modules/@shopg41/ui/src";
+
+/* Mini-preflight, inside `base` so utilities still win. Without this the
+   browser's UA margins (body, h1, p, ul) leak into the hand-written page CSS
+   that was authored against the old unlayered `* { margin: 0; padding: 0 }`
+   in index.html — a reset that, while unlayered, silently outranked every
+   Tailwind `p-*`/`m-*` utility in the app. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* Pigeon's accent is sky, not shopG41's green — the wordmark, mail avatar and
+   calendar all already spoke sky. Unlayered, so it beats the layered token
+   defaults; same trick shopG41 uses to re-point --sg-color-primary at --brand. */
+:root {
+  --sg-color-primary: #0284c7;
+  --sg-color-primary-hover: #0369a1;
+  --sg-focus-ring: 0 0 0 3px rgb(2 132 199 / 0.28);
+}
+
+/* Airmail stripe: the one motif the app allows itself, used on the auth card,
+   the compose header and the sidebar wordmark. */
+@theme {
+  --background-image-airmail: repeating-linear-gradient(
+    135deg,
+    #d4463c 0 6px,
+    #ffffff 6px 12px,
+    #1b4c9c 12px 18px,
+    #ffffff 18px 24px
+  );
+}

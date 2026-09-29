@@ -41,7 +41,12 @@ export default {
       } catch {}
     }
 
-    if (!wantsHtml && assets) {
+    // Only ever ask the assets binding for a file, and never for an API path.
+    // Handing it a request with a body makes it consume the stream: it 404s,
+    // we fall through to the app, and better-auth's `request.json()` then throws
+    // "This ReadableStream is currently locked to a reader" — which is why every
+    // POST /api/auth/* (sign-in, sign-up, sign-out) 500s while GETs work.
+    if (!wantsHtml && !isApi && assets && (request.method === "GET" || request.method === "HEAD")) {
       try {
         const res = await assets.fetch(request);
         if (res.status !== 404) return res;

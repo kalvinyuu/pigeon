@@ -15,6 +15,7 @@
     "@shopg41/plugin-agent": "workspace:*",
     "preact": "^10.24.3",
     "@preact/signals": "^2.0.1",
+    "@fontsource-variable/fraunces": "^5.3.0",
     "preact-router": "^4.1.2",
     "better-auth": "^1.0.14",
     "@better-auth/stripe": "^1.6.25"

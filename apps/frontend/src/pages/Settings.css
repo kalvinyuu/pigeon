@@ -6,12 +6,12 @@
 
 .settings h2 {
   font-size: 24px;
-  color: #1a1a2e;
+  color: var(--sg-color-text);
   margin-bottom: 24px;
 }
 
 .settings-section {
-  background: white;
+  background: var(--sg-color-surface);
   border-radius: 12px;
   padding: 24px;
   margin-bottom: 20px;
@@ -19,12 +19,12 @@
 
 .settings-section h3 {
   font-size: 18px;
-  color: #1a1a2e;
+  color: var(--sg-color-text);
   margin-bottom: 8px;
 }
 
 .section-desc {
-  color: #64748b;
+  color: var(--sg-color-text-muted);
   margin-bottom: 20px;
 }
 
@@ -37,19 +37,19 @@
 .add-account-form input {
   flex: 1;
   padding: 10px 14px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--sg-color-border);
   border-radius: 8px;
   font-size: 14px;
 }
 
 .add-account-form input:focus {
   outline: none;
-  border-color: #4ade80;
+  border-color: var(--sg-color-primary);
 }
 
 .add-account-form button {
-  background: #4ade80;
-  color: #1a1a2e;
+  background: var(--sg-color-primary);
+  color: white;
   border: none;
   padding: 10px 20px;
   border-radius: 8px;
@@ -73,7 +73,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px;
-  background: #f8fafc;
+  background: var(--sg-color-surface-muted);
   border-radius: 8px;
 }
 
@@ -84,12 +84,12 @@
 
 .account-email {
   font-weight: 500;
-  color: #1a1a2e;
+  color: var(--sg-color-text);
 }
 
 .account-domain {
   font-size: 14px;
-  color: #64748b;
+  color: var(--sg-color-text-muted);
 }
 
 .status {
@@ -109,10 +109,25 @@
   color: #d97706;
 }
 
+.account-approve {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.account-approve:hover {
+  background: #fde68a;
+}
+
 .account-delete {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--sg-color-text-muted);
   font-size: 14px;
   cursor: pointer;
   padding: 6px;
@@ -120,12 +135,12 @@
 }
 
 .account-delete:hover {
-  color: #dc2626;
+  color: var(--sg-color-danger);
   background: #fee2e2;
 }
 
 .settings-loading {
-  color: #94a3b8;
+  color: var(--sg-color-text-muted);
 }
 
 .plugin-item {

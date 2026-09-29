@@ -60,6 +60,15 @@ function SettingsPage() {
     }
   };
 
+  const handleApproveAccount = async (id: string) => {
+    try {
+      await api.verifyAccount(id);
+      await refresh();
+    } catch (err: any) {
+      alert(err.message || 'Failed to approve account');
+    }
+  };
+
   const handleDeleteAccount = async (id: string) => {
     if (!confirm('Remove this email account? This will delete all its emails.')) return;
     const res = await fetch(`/api/accounts/${id}`, { method: 'DELETE' });
@@ -74,7 +83,10 @@ function SettingsPage() {
         <p class="section-desc">Add custom domain email addresses</p>
         <form onSubmit={handleCreateAccount} class="add-account-form">
           <input
-            type="text"
+            type="email"
+            aria-label="Email address"
+            autoComplete="off"
+            spellcheck={false}
             placeholder="email@yourdomain.com"
             value={email}
             onInput={(e) => email.value = (e.target as HTMLInputElement).value}
@@ -82,17 +94,20 @@ function SettingsPage() {
           />
           <input
             type="text"
+            aria-label="Domain"
+            autoComplete="off"
+            spellcheck={false}
             placeholder="yourdomain.com"
             value={domain}
             onInput={(e) => domain.value = (e.target as HTMLInputElement).value}
             required
           />
           <button type="submit" disabled={saving.value}>
-            {saving.value ? 'Adding...' : 'Add Account'}
+            {saving.value ? 'Adding…' : 'Add Account'}
           </button>
         </form>
         {loading.value ? (
-          <p class="settings-loading">Loading...</p>
+          <p class="settings-loading">Loading…</p>
         ) : (
           <div class="accounts-list">
             {accounts.value.length === 0 && <p class="section-desc">No accounts yet.</p>}
@@ -102,13 +117,20 @@ function SettingsPage() {
                   <span class="account-email">{account.email}</span>
                   <span class="account-domain">{account.domain}</span>
                 </div>
-                <span class={`status ${account.isVerified ? 'verified' : 'pending'}`}>
-                  {account.isVerified ? 'Verified' : 'Pending'}
-                </span>
+                {account.isVerified ? (
+                  <span class="status verified">Verified</span>
+                ) : (
+                  <button
+                    class="account-approve"
+                    onClick={() => handleApproveAccount(account.id)}
+                  >
+                    Approve
+                  </button>
+                )}
                 <button
                   class="account-delete"
+                  aria-label={`Remove account ${account.email}`}
                   onClick={() => handleDeleteAccount(account.id)}
-                  title="Remove account"
                 >
                   ✕
                 </button>

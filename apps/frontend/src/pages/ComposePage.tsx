@@ -3,7 +3,7 @@ import { route } from 'preact-router';
 import { queryClient } from '@shopg41/ui';
 import { api } from '../lib/api';
 import { accounts, loadMailbox } from '../lib/mailbox';
-import './Compose.css';
+import { AirmailStripe, Button, Card, Field, INPUT, PageHeader } from '../components/ui';
 
 function getQuery() {
   return new URLSearchParams(window.location.search);
@@ -23,6 +23,8 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
   const saving = useSignal(false);
   const draftId = useSignal('');
   const savedFlash = useSignal('');
+  const composeError = useSignal('');
+  const showCcBcc = useSignal(false);
 
   const mode = getQuery().get('mode');
   const draftParam = getQuery().get('draft');
@@ -41,6 +43,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
 
     draftId.value = '';
     savedFlash.value = '';
+    composeError.value = '';
     to.value = '';
     cc.value = '';
     bcc.value = '';
@@ -65,6 +68,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
           bcc.value = d.email.bcc || '';
           subject.value = d.email.subject || '';
           body.value = d.text;
+          showCcBcc.value = !!(d.email.cc || d.email.bcc);
         } catch {}
         return;
       }
@@ -94,9 +98,28 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
     });
   });
 
+  // Warn on tab close / reload with an unsent message on screen.
+  useSignalEffect(() => {
+    const dirty = !!(
+      to.value.trim() ||
+      cc.value.trim() ||
+      bcc.value.trim() ||
+      subject.value.trim() ||
+      body.value.trim()
+    );
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  });
+
   const handleSend = async () => {
     if (!to.value.trim() || !subject.value.trim() || !from.value) return;
     sending.value = true;
+    composeError.value = '';
     try {
       const res = await api.send({
         from: from.value,
@@ -113,9 +136,11 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
       if (draftId.value) {
         await api.deleteEmail(draftId.value).catch(() => {});
       }
+      subject.value = '';
+      body.value = '';
       route('/sent');
     } catch (err: any) {
-      alert(err.message || 'Failed to send');
+      composeError.value = err.message || 'Failed to send. Try again.';
       sending.value = false;
     }
   };
@@ -123,6 +148,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
   const handleSaveDraft = async () => {
     if (!from.value) return;
     saving.value = true;
+    composeError.value = '';
     const payload = {
       from: from.value,
       to: to.value,
@@ -141,7 +167,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
       savedFlash.value = 'Draft saved';
       setTimeout(() => (savedFlash.value = ''), 2000);
     } catch (err: any) {
-      alert(err.message || 'Failed to save draft');
+      composeError.value = err.message || 'Failed to save draft.';
     } finally {
       saving.value = false;
     }
@@ -150,9 +176,11 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
   const fromField =
     accounts.value.length > 1 ? (
       <select
+        id="compose-from"
+        name="from"
         value={from}
         onInput={(e) => (from.value = (e.target as HTMLSelectElement).value)}
-        class="from-select"
+        class={INPUT}
       >
         {accounts.value.map((a) => (
           <option value={a.email} key={a.id}>{a.email}</option>
@@ -160,85 +188,132 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
       </select>
     ) : (
       <input
-        type="text"
+        id="compose-from"
+        name="from"
+        type="email"
+        autoComplete="off"
+        spellcheck={false}
         value={from}
         onInput={(e) => (from.value = (e.target as HTMLInputElement).value)}
         placeholder="you@yourdomain.com"
+        class={INPUT}
       />
     );
 
+  const sendDisabled =
+    sending.value || !to.value.trim() || !subject.value.trim() || !from.value;
+
   return (
-    <div class="compose">
-      <div class="compose-header">
-        <h2>New Message</h2>
-      </div>
-      <div class="compose-form">
-        <div class="form-row">
-          <label>From:</label>
-          {fromField}
+    <div class="mx-auto max-w-2xl px-6 py-8">
+      <PageHeader title="New message" />
+      <AirmailStripe class="mb-5 rounded-full" />
+      <Card class="p-5">
+        <div class="space-y-3">
+          <Field label="From" htmlFor="compose-from">
+            {fromField}
+          </Field>
+          <Field label="To" htmlFor="compose-to">
+            <input
+              id="compose-to"
+              name="to"
+              type="text"
+              inputMode="email"
+              autoComplete="off"
+              spellcheck={false}
+              value={to}
+              onInput={(e) => (to.value = (e.target as HTMLInputElement).value)}
+              placeholder="name@example.com"
+              class={INPUT}
+            />
+          </Field>
+          {showCcBcc.value ? (
+            <>
+              <Field label="Cc" htmlFor="compose-cc">
+                <input
+                  id="compose-cc"
+                  name="cc"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="off"
+                  spellcheck={false}
+                  value={cc}
+                  onInput={(e) => (cc.value = (e.target as HTMLInputElement).value)}
+                  class={INPUT}
+                />
+              </Field>
+              <Field label="Bcc" htmlFor="compose-bcc">
+                <input
+                  id="compose-bcc"
+                  name="bcc"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="off"
+                  spellcheck={false}
+                  value={bcc}
+                  onInput={(e) => (bcc.value = (e.target as HTMLInputElement).value)}
+                  class={INPUT}
+                />
+              </Field>
+            </>
+          ) : (
+            <button
+              type="button"
+              class="text-xs text-sg-muted transition-colors hover:text-sg-text"
+              onClick={() => (showCcBcc.value = true)}
+            >
+              Add Cc/Bcc
+            </button>
+          )}
+          <Field label="Subject" htmlFor="compose-subject">
+            <input
+              id="compose-subject"
+              name="subject"
+              type="text"
+              autoComplete="off"
+              spellcheck={false}
+              value={subject}
+              onInput={(e) => (subject.value = (e.target as HTMLInputElement).value)}
+              placeholder="Subject"
+              class={INPUT}
+            />
+          </Field>
         </div>
-        <div class="form-row">
-          <label>To:</label>
-          <input
-            type="text"
-            value={to}
-            onInput={(e) => (to.value = (e.target as HTMLInputElement).value)}
-            placeholder="Recipients"
-          />
-        </div>
-        <div class="form-row">
-          <label>Cc:</label>
-          <input
-            type="text"
-            value={cc}
-            onInput={(e) => (cc.value = (e.target as HTMLInputElement).value)}
-            placeholder=""
-          />
-        </div>
-        <div class="form-row">
-          <label>Bcc:</label>
-          <input
-            type="text"
-            value={bcc}
-            onInput={(e) => (bcc.value = (e.target as HTMLInputElement).value)}
-            placeholder=""
-          />
-        </div>
-        <div class="form-row">
-          <label>Subject:</label>
-          <input
-            type="text"
-            value={subject}
-            onInput={(e) => (subject.value = (e.target as HTMLInputElement).value)}
-            placeholder="Subject"
-          />
-        </div>
+
         <textarea
+          aria-label="Message"
+          name="body"
           value={body}
           onInput={(e) => (body.value = (e.target as HTMLTextAreaElement).value)}
-          placeholder="Write your message..."
-          class="compose-body"
+          placeholder="Write your message…"
+          class="mt-3 min-h-64 w-full resize-y rounded-sg-md border border-sg-border bg-sg-surface px-3 py-2 text-sm leading-relaxed text-sg-text placeholder:text-sg-muted focus:border-sg-primary"
         />
-        <div class="compose-actions">
-          <div class="compose-action-left">
-            <button
+
+        {composeError.value && (
+          <p role="alert" class="mt-2 text-sm text-sg-danger">
+            {composeError.value}
+          </p>
+        )}
+
+        <div class="mt-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <Button
+              variant="secondary"
               onClick={handleSaveDraft}
               disabled={saving.value || !from.value}
-              class="draft-btn"
             >
-              {saving.value ? 'Saving...' : 'Save draft'}
-            </button>
-            {savedFlash.value && <span class="saved-flash">{savedFlash.value}</span>}
+              {saving.value ? 'Saving…' : 'Save draft'}
+            </Button>
+            {savedFlash.value && (
+              <span aria-live="polite" class="text-xs text-sg-muted">
+                {savedFlash.value}
+              </span>
+            )}
           </div>
-          <button
-            onClick={handleSend}
-            disabled={sending.value || !to.value.trim() || !subject.value.trim() || !from.value}
-            class="send-btn"
-          >
-            {sending.value ? 'Sending...' : 'Send'}
-          </button>
+          <Button onClick={handleSend} disabled={sendDisabled}>
+            {sending.value ? 'Sending…' : 'Send'}
+          </Button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

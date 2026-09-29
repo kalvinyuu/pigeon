@@ -1,12 +1,33 @@
 import { route, Router } from 'preact-router';
+import { AppShell } from '@shopg41/ui';
+import { Button, INPUT } from './ui';
 import { user, authLoading, logout } from '../stores/auth';
 import { searchInput, searchQuery } from '../lib/search';
 import { pluginNav } from '../plugins/registry';
-import './Layout.css';
+
+const TINT = 'bg-sky-50';
+
+const NAV = [
+  { href: '/', label: 'Home', tint: TINT },
+  { href: '/inbox', label: 'Inbox', tint: TINT },
+  { href: '/sent', label: 'Sent', tint: TINT },
+  { href: '/drafts', label: 'Drafts', tint: TINT },
+  { href: '/trash', label: 'Trash', tint: TINT },
+  { href: '/chat', label: 'Chat', tint: TINT },
+  { href: '/notes', label: 'Notes', tint: TINT },
+  { href: '/todos', label: 'Todos', tint: TINT },
+  { href: '/calendar', label: 'Calendar', tint: TINT },
+  ...pluginNav.map((item) => ({
+    href: item.path,
+    label: item.label,
+    tint: TINT,
+  })),
+  { href: '/settings', label: 'Settings', tint: TINT },
+];
 
 function Layout({ children }: any) {
   if (authLoading.value) {
-    return <div class="layout"><div class="loading">Loading...</div></div>;
+    return <div class="p-8 text-sg-muted">Loading…</div>;
   }
 
   if (!user.value) {
@@ -14,87 +35,42 @@ function Layout({ children }: any) {
     return null;
   }
 
-  const currentUser = user.value;
-
   const handleLogout = async () => {
     await logout();
     route('/login');
   };
 
   return (
-    <div class="layout">
-      <aside class="sidebar">
-        <div class="logo">
-          <h1>Pigeon</h1>
+    <AppShell
+      title="Pigeon"
+      accent="bg-sky-600"
+      nav={NAV}
+      user={{ email: user.value?.email }}
+      onSignOut={handleLogout}
+      sidebarTop={
+        <div>
+          <Button class="w-full" onClick={() => route('/compose')}>
+            Compose
+          </Button>
+          <input
+            class={`mt-3 ${INPUT}`}
+            type="search"
+            placeholder="Search mail…"
+            aria-label="Search mail"
+            value={searchInput.value}
+            onInput={(e) => (searchInput.value = (e.target as HTMLInputElement).value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                searchQuery.value = searchInput.value;
+                route('/search');
+              }
+            }}
+          />
         </div>
-        <button class="compose-btn" onClick={() => route('/compose')}>
-          Compose
-        </button>
-        <input
-          class="search-input"
-          type="search"
-          placeholder="Search mail…"
-          value={searchInput.value}
-          onInput={(e) => (searchInput.value = (e.target as HTMLInputElement).value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              searchQuery.value = searchInput.value;
-              route('/search');
-            }
-          }}
-        />
-        <nav class="nav">
-          <a href="/inbox" class={location.pathname === '/' || location.pathname.startsWith('/inbox') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/inbox'); }}>
-            <span class="icon">📥</span> Inbox
-          </a>
-          <a href="/sent" class={location.pathname.startsWith('/sent') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/sent'); }}>
-            <span class="icon">📤</span> Sent
-          </a>
-          <a href="/drafts" class={location.pathname.startsWith('/drafts') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/drafts'); }}>
-            <span class="icon">📝</span> Drafts
-          </a>
-          <a href="/trash" class={location.pathname.startsWith('/trash') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/trash'); }}>
-            <span class="icon">🗑️</span> Trash
-          </a>
-          <div class="nav-divider"></div>
-          <a href="/chat" class={location.pathname.startsWith('/chat') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/chat'); }}>
-            <span class="icon">💬</span> Chat
-          </a>
-          <a href="/notes" class={location.pathname.startsWith('/notes') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/notes'); }}>
-            <span class="icon">📝</span> Notes
-          </a>
-          <a href="/todos" class={location.pathname.startsWith('/todos') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/todos'); }}>
-            <span class="icon">✅</span> Todos
-          </a>
-          <a href="/calendar" class={location.pathname.startsWith('/calendar') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/calendar'); }}>
-            <span class="icon">📅</span> Calendar
-          </a>
-          {pluginNav.map((item) => (
-            <a
-              key={item.path}
-              href={item.path}
-              class={location.pathname.startsWith(item.path) ? 'active' : ''}
-              onClick={(e) => { e.preventDefault(); route(item.path); }}
-            >
-              {item.icon && <span class="icon">{item.icon}</span>} {item.label}
-            </a>
-          ))}
-          <a href="/settings" class={location.pathname.startsWith('/settings') ? 'active' : ''} onClick={(e) => { e.preventDefault(); route('/settings'); }}>
-            <span class="icon">⚙️</span> Settings
-          </a>
-        </nav>
-        <div class="user-section">
-          <div class="user-info">
-            <span class="avatar">{currentUser?.name?.[0] || currentUser?.email?.[0] || '?'}</span>
-            <span class="email">{currentUser?.email}</span>
-          </div>
-          <button onClick={handleLogout} class="logout-btn">Logout</button>
-        </div>
-      </aside>
-      <main class="main-content">
-        <Router>{children}</Router>
-      </main>
-    </div>
+      }
+    >
+      <Router>{children}</Router>
+    </AppShell>
   );
 }
 

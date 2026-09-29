@@ -4,7 +4,7 @@ import { queryClient } from '@shopg41/ui';
 import { api, type Email } from '../lib/api';
 import { accounts, loadMailbox, folderByName } from '../lib/mailbox';
 import { EmailList } from '../components/EmailList';
-import './FolderPage.css';
+import { Button, EmptyState, PageHeader } from '../components/ui';
 
 function resolveName(folder?: string) {
   if (folder) return folder;
@@ -46,14 +46,6 @@ function FolderPage({ folder }: { folder?: string }) {
       });
   });
 
-  const open = (email: Email) => {
-    if (isDraftFolder) {
-      route(`/compose?draft=${email.id}`);
-    } else {
-      route(`/email/${email.id}`);
-    }
-  };
-
   const toggleStar = async (email: Email) => {
     const next = !email.isStarred;
     await api.patchEmail(email.id, { isStarred: next }).catch(() => {});
@@ -72,18 +64,20 @@ function FolderPage({ folder }: { folder?: string }) {
     loadingMore.value = false;
   };
 
+  const count = emails.value.length;
+
   return (
-    <div class="folder-page">
-      <div class="inbox-header">
-        <h2>{label}</h2>
-        <span class="count">{emails.value.length} messages</span>
-      </div>
+    <div class="mx-auto max-w-3xl px-6 py-8">
+      <PageHeader
+        title={label}
+        meta={count > 0 ? `${count} message${count === 1 ? '' : 's'}` : undefined}
+      />
       {accounts.value.length === 0 && !loading.value ? (
-        <div class="empty-state">
-          <p>No email account yet.</p>
-          <p>Add a custom domain email in Settings to start using your mailbox.</p>
-          <button class="empty-cta" onClick={() => route('/settings')}>Go to Settings</button>
-        </div>
+        <EmptyState
+          title="No mailbox yet"
+          body="Add a custom domain email in Settings to start using your mailbox."
+          action={<Button onClick={() => route('/settings')}>Open Settings</Button>}
+        />
       ) : (
         <EmailList
           emails={emails.value}
@@ -91,7 +85,6 @@ function FolderPage({ folder }: { folder?: string }) {
           hasMore={hasMore.value}
           loadingMore={loadingMore.value}
           draftFolder={isDraftFolder}
-          onOpen={open}
           onToggleStar={toggleStar}
           onToggleRead={toggleRead}
           onLoadMore={loadMore}

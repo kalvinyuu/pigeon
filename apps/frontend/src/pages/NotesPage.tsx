@@ -1,9 +1,8 @@
 import { useSignal, useSignalEffect, useComputed } from '@preact/signals';
-import { route } from 'preact-router';
 import { queryClient, useQuery } from '@shopg41/ui';
 import { api, type Email } from '../lib/api';
 import { accounts, loadMailbox } from '../lib/mailbox';
-import './FolderPage.css';
+import { AppLink } from '../components/ui';
 
 function NotesPage() {
   const showEditor = useSignal(false);
@@ -41,10 +40,6 @@ function NotesPage() {
     }
   };
 
-  const openNote = (note: Email) => {
-    route(`/email/${note.id}`);
-  };
-
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
     const now = new Date();
@@ -59,7 +54,7 @@ function NotesPage() {
       <div class="notes-header">
         <h2>Notes</h2>
         <button class="compose-btn" onClick={() => showEditor.value = !showEditor.value}>
-          {showEditor.value ? 'Cancel' : '+ New Note'}
+          {showEditor.value ? 'Cancel' : 'New note'}
         </button>
       </div>
 
@@ -68,28 +63,30 @@ function NotesPage() {
           <input
             type="text"
             class="note-title-input"
-            placeholder="Note title..."
+            aria-label="Note title"
+            placeholder="Note title…"
             value={title}
             onInput={(e) => title.value = (e.target as HTMLInputElement).value}
             autoFocus
           />
           <textarea
             class="note-body-input"
-            placeholder="Write your note..."
+            aria-label="Note body"
+            placeholder="Write your note…"
             value={body}
             rows={6}
             onInput={(e) => body.value = (e.target as HTMLTextAreaElement).value}
           />
           <div class="note-editor-actions">
             <button class="compose-btn" onClick={createNote} disabled={!title.value.trim()}>
-              Save Note
+              Save note
             </button>
           </div>
         </div>
       )}
 
       {loading.value ? (
-        <div class="loading-state">Loading notes...</div>
+        <div class="loading-state">Loading notes…</div>
       ) : notes.value.length === 0 ? (
         <div class="empty-state">
           <p>No notes yet. Create your first note!</p>
@@ -97,11 +94,11 @@ function NotesPage() {
       ) : (
         <div class="notes-grid">
           {notes.value.map((note) => (
-            <div key={note.id} class="note-card" onClick={() => openNote(note)}>
+            <AppLink key={note.id} class="note-card" href={`/email/${note.id}`}>
               <h3 class="note-card-title">{note.subject || 'Untitled'}</h3>
               <p class="note-card-preview">{note.preview}</p>
               <span class="note-card-time">{formatDate(note.receivedAt)}</span>
-            </div>
+            </AppLink>
           ))}
         </div>
       )}
@@ -121,11 +118,11 @@ function NotesPage() {
         .notes-header h2 {
           margin: 0;
           font-size: 24px;
-          color: #1a1a2e;
+          color: var(--sg-color-text);
         }
         .compose-btn {
-          background: #4ade80;
-          color: #1a1a2e;
+          background: var(--sg-color-primary);
+          color: white;
           border: none;
           padding: 10px 20px;
           border-radius: 8px;
@@ -138,8 +135,8 @@ function NotesPage() {
           cursor: default;
         }
         .note-editor {
-          background: white;
-          border: 1px solid #e5e7eb;
+          background: var(--sg-color-surface);
+          border: 1px solid var(--sg-color-border);
           border-radius: 12px;
           padding: 20px;
           margin-bottom: 24px;
@@ -152,10 +149,10 @@ function NotesPage() {
           padding: 8px 0;
           margin-bottom: 12px;
           outline: none;
-          color: #1a1a2e;
+          color: var(--sg-color-text);
         }
         .note-title-input::placeholder {
-          color: #9ca3af;
+          color: var(--sg-color-text-muted);
         }
         .note-body-input {
           width: 100%;
@@ -163,19 +160,19 @@ function NotesPage() {
           font-size: 14px;
           resize: none;
           outline: none;
-          color: #374151;
+          color: var(--sg-color-text);
           line-height: 1.6;
           font-family: inherit;
         }
         .note-body-input::placeholder {
-          color: #9ca3af;
+          color: var(--sg-color-text-muted);
         }
         .note-editor-actions {
           display: flex;
           justify-content: flex-end;
           margin-top: 12px;
           padding-top: 12px;
-          border-top: 1px solid #f3f4f6;
+          border-top: 1px solid var(--sg-color-border);
         }
         .notes-grid {
           display: grid;
@@ -183,8 +180,12 @@ function NotesPage() {
           gap: 16px;
         }
         .note-card {
-          background: white;
-          border: 1px solid #e5e7eb;
+          display: block;
+          width: 100%;
+          text-align: left;
+          font: inherit;
+          background: var(--sg-color-surface);
+          border: 1px solid var(--sg-color-border);
           border-radius: 10px;
           padding: 16px;
           cursor: pointer;
@@ -192,17 +193,17 @@ function NotesPage() {
         }
         .note-card:hover {
           box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-          border-color: #d1d5db;
+          border-color: var(--sg-color-border-strong);
         }
         .note-card-title {
           margin: 0 0 8px 0;
           font-size: 15px;
-          color: #1a1a2e;
+          color: var(--sg-color-text);
         }
         .note-card-preview {
           margin: 0 0 10px 0;
           font-size: 13px;
-          color: #6b7280;
+          color: var(--sg-color-text-muted);
           line-height: 1.5;
           display: -webkit-box;
           -webkit-line-clamp: 3;
@@ -211,12 +212,12 @@ function NotesPage() {
         }
         .note-card-time {
           font-size: 12px;
-          color: #9ca3af;
+          color: var(--sg-color-text-muted);
         }
         .loading-state, .empty-state {
           text-align: center;
           padding: 48px 0;
-          color: #9ca3af;
+          color: var(--sg-color-text-muted);
           font-size: 15px;
         }
       `}</style>

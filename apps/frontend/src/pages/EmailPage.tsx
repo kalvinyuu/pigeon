@@ -3,7 +3,7 @@ import { route } from 'preact-router';
 import { queryClient, useQuery } from '@shopg41/ui';
 import { api } from '../lib/api';
 import { loadMailbox, folderByName } from '../lib/mailbox';
-import './EmailPage.css';
+import { AppLink, Button, EmptyState, IconButton, Loading } from '../components/ui';
 
 function EmailPage({ id }: { id: string; [key: string]: any }) {
   const idSignal = useSignal(id);
@@ -58,84 +58,118 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
   };
 
   if (loading.value) {
-    return <div class="email-loading">Loading...</div>;
+    return (
+      <div class="mx-auto max-w-3xl px-6 py-8">
+        <Loading label="Opening message…" />
+      </div>
+    );
   }
 
   if (error.value || !detail.value) {
-    return <div class="email-error">{error.value || 'Email not found'}</div>;
+    return (
+      <div class="mx-auto max-w-3xl px-6 py-8">
+        <EmptyState
+          title={error.value || 'Email not found'}
+          body="It may have been deleted or moved."
+          action={<Button onClick={() => route('/inbox')}>Back to Inbox</Button>}
+        />
+      </div>
+    );
   }
 
   const { email, text, html, attachments } = detail.value;
 
-  const formatDate = (dateStr: string) => new Date(dateStr).toLocaleString();
+  const formatDate = (dateStr: string) =>
+    new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(dateStr));
   const initials = (email.fromName || email.fromAddress || '?')[0].toUpperCase();
 
-  const toLabel = email.toAddress ? (
-    <div class="email-address-line">
-      <span class="address-label">To:</span> <span class="address">{email.toAddress}</span>
-    </div>
-  ) : null;
-
   return (
-    <div class="email-view">
-      <div class="email-actions">
-        <a href="/inbox" class="back-btn" onClick={(e) => { e.preventDefault(); route('/inbox'); }}>&larr; Back</a>
-        <div class="action-group">
-          <button class="action-btn" onClick={() => route(`/compose/${email.id}?mode=reply`)}>↩ Reply</button>
-          <button class="action-btn" onClick={() => route(`/compose/${email.id}?mode=forward`)}>↪ Forward</button>
-          <button
-            class={`action-btn ${email.isStarred ? 'starred' : ''}`}
+    <div class="mx-auto max-w-3xl px-6 py-8">
+      <div class="mb-6 flex flex-wrap items-center gap-2">
+        <AppLink
+          href="/inbox"
+          class="text-sm text-sg-muted transition-colors hover:text-sg-text"
+        >
+          ← Inbox
+        </AppLink>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={() => route(`/compose/${email.id}?mode=reply`)}>
+            Reply
+          </Button>
+          <Button variant="secondary" onClick={() => route(`/compose/${email.id}?mode=forward`)}>
+            Forward
+          </Button>
+          <IconButton
+            label={email.isStarred ? 'Unstar' : 'Star'}
+            class={email.isStarred ? 'text-amber-500' : ''}
             onClick={toggleStar}
-            title={email.isStarred ? 'Unstar' : 'Star'}
           >
             {email.isStarred ? '★' : '☆'}
-          </button>
-          <button class="action-btn" onClick={markUnread} title="Mark unread">◻</button>
-          <button class="action-btn danger" onClick={handleTrash} title="Move to trash">🗑</button>
+          </IconButton>
+          <IconButton label="Mark unread" onClick={markUnread}>
+            ●
+          </IconButton>
+          <Button variant="danger" onClick={handleTrash}>
+            Delete
+          </Button>
         </div>
       </div>
-      <div class="email-header">
-        <h1>{email.subject || '(No subject)'}</h1>
-      </div>
-      <div class="email-meta">
-        <div class="sender">
-          <span class="avatar">{initials}</span>
-          <div class="sender-info">
-            <span class="name">{email.fromName || email.fromAddress}</span>
-            <span class="address">&lt;{email.fromAddress}&gt;</span>
-            {toLabel}
-          </div>
+
+      <h1 class="font-display text-2xl font-semibold tracking-tight text-sg-text">
+        {email.subject || '(No subject)'}
+      </h1>
+
+      <div class="mt-4 flex items-center gap-3 border-b border-sg-border pb-5">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sg-primary font-semibold text-white">
+          {initials}
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium text-sg-text">
+            {email.fromName || email.fromAddress}
+          </p>
+          <p class="truncate text-xs text-sg-muted">
+            {email.fromAddress}
+            {email.toAddress ? ` → ${email.toAddress}` : ''}
+          </p>
         </div>
-        <span class="date">{formatDate(email.receivedAt)}</span>
+        <span class="shrink-0 text-xs text-sg-muted">{formatDate(email.receivedAt)}</span>
       </div>
+
       {attachments.length > 0 && (
-        <div class="attachments">
+        <div class="mt-5 space-y-2">
           {attachments.map((att) => (
             <a
               key={att.id}
-              class="attachment"
+              class="flex items-center gap-3 rounded-sg-md border border-sg-border bg-sg-surface px-3 py-2 text-sm transition-colors hover:bg-sg-surface-muted"
               href={api.attachmentUrl(email.id, att.id)}
               download={att.filename}
             >
-              <span class="attachment-icon">📎</span>
-              <span class="attachment-name">{att.filename}</span>
-              <span class="attachment-size">
+              <span class="min-w-0 flex-1 truncate text-sg-text">{att.filename}</span>
+              <span class="shrink-0 text-xs text-sg-muted">
                 {att.size ? `${(att.size / 1024).toFixed(1)} KB` : ''}
               </span>
+              <span class="shrink-0 text-xs text-sg-primary">Download</span>
             </a>
           ))}
         </div>
       )}
+
       {html && text.trim().length > 0 && (
-        <button class="html-toggle" onClick={() => (showHtml.value = !showHtml.value)}>
-          {showHtml.value ? 'Show plain text' : 'Show HTML'}
-        </button>
+        <div class="mt-5">
+          <Button variant="secondary" onClick={() => (showHtml.value = !showHtml.value)}>
+            {showHtml.value ? 'Show plain text' : 'Show HTML'}
+          </Button>
+        </div>
       )}
-      <div class="email-body">
+
+      <div class="mt-6 text-[15px] leading-relaxed break-words text-sg-text">
         {showHtml.value && html ? (
           <div dangerouslySetInnerHTML={{ __html: html }} />
         ) : (
-          <pre>{text || email.preview || '(No body)'}</pre>
+          <pre class="font-sans whitespace-pre-wrap">{text || email.preview || '(No body)'}</pre>
         )}
       </div>
     </div>

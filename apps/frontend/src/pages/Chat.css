@@ -1,13 +1,14 @@
 .chat-page {
   display: flex;
   height: 100%;
-  background: #f8fafc;
+  background: var(--sg-color-canvas);
 }
 
 .chat-sidebar {
   width: 240px;
-  background: #1a1a2e;
-  color: white;
+  background: var(--sg-color-surface);
+  border-right: 1px solid var(--sg-color-border);
+  color: var(--sg-color-text);
   display: flex;
   flex-direction: column;
 }
@@ -17,7 +18,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px;
-  border-bottom: 1px solid #2d2d4a;
+  border-bottom: 1px solid var(--sg-color-border);
 }
 
 .chat-sidebar-header h3 {
@@ -26,8 +27,8 @@
 }
 
 .new-channel-btn {
-  background: #4ade80;
-  color: #1a1a2e;
+  background: var(--sg-color-primary);
+  color: white;
   border: none;
   width: 28px;
   height: 28px;
@@ -42,15 +43,15 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-bottom: 1px solid #2d2d4a;
+  border-bottom: 1px solid var(--sg-color-border);
 }
 
 .new-channel-form input {
   padding: 8px;
   border-radius: 6px;
-  border: 1px solid #2d2d4a;
-  background: #2d2d4a;
-  color: white;
+  border: 1px solid var(--sg-color-border);
+  background: var(--sg-color-surface-muted);
+  color: var(--sg-color-text);
   font-size: 14px;
 }
 
@@ -63,13 +64,13 @@
 }
 
 .new-channel-form button:first-of-type {
-  background: #4ade80;
-  color: #1a1a2e;
+  background: var(--sg-color-primary);
+  color: white;
 }
 
 .new-channel-form button:last-of-type {
   background: transparent;
-  color: #94a3b8;
+  color: var(--sg-color-text-muted);
 }
 
 .channel-list {
@@ -80,16 +81,22 @@
 
 .channel-item {
   display: flex;
+  width: 100%;
+  background: transparent;
+  border: none;
+  font: inherit;
+  text-align: left;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
   border-radius: 8px;
   cursor: pointer;
-  color: #94a3b8;
+  color: var(--sg-color-text-muted);
   transition: all 0.2s;
 }
 
 .channel-item .thread-info {
+  display: block;
   flex: 1;
   min-width: 0;
 }
@@ -97,15 +104,16 @@
 .channel-item .thread-name {
   font-size: 14px;
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--sg-color-text);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
 .channel-item .thread-preview {
+  display: block;
   font-size: 12px;
-  color: #64748b;
+  color: var(--sg-color-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -113,7 +121,7 @@
 
 .channel-item .thread-time {
   font-size: 11px;
-  color: #64748b;
+  color: var(--sg-color-text-muted);
   white-space: nowrap;
 }
 
@@ -121,19 +129,19 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #4ade80;
+  background: var(--sg-color-primary);
   display: inline-block;
   flex-shrink: 0;
 }
 
 .channel-item:hover {
-  background: #2d2d4a;
-  color: white;
+  background: var(--sg-color-surface-muted);
+  color: var(--sg-color-text);
 }
 
 .channel-item.active {
-  background: #2d2d4a;
-  color: #4ade80;
+  background: var(--sg-color-surface-muted);
+  color: var(--sg-color-primary);
 }
 
 .channel-icon {
@@ -144,14 +152,14 @@
 .thread-label {
   font-weight: bold;
   font-size: 18px;
-  color: #4ade80;
+  color: var(--sg-color-primary);
   flex-shrink: 0;
 }
 
 .no-channels {
   padding: 20px;
   text-align: center;
-  color: #64748b;
+  color: var(--sg-color-text-muted);
   font-size: 14px;
 }
 
@@ -163,8 +171,8 @@
 
 .chat-header {
   padding: 16px 24px;
-  background: white;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--sg-color-surface);
+  border-bottom: 1px solid var(--sg-color-border);
 }
 
 .chat-header h3 {
@@ -174,7 +182,7 @@
 
 .channel-description {
   margin: 0;
-  color: #64748b;
+  color: var(--sg-color-text-muted);
   font-size: 14px;
 }
 
@@ -191,14 +199,14 @@
   max-width: 70%;
   padding: 12px 16px;
   border-radius: 12px;
-  background: white;
-  border: 1px solid #e5e7eb;
+  background: var(--sg-color-surface);
+  border: 1px solid var(--sg-color-border);
 }
 
 .message.own {
   align-self: flex-end;
-  background: #4ade80;
-  border-color: #22c55e;
+  background: var(--sg-color-primary);
+  border-color: var(--sg-color-primary-hover);
 }
 
 .message-header {
@@ -212,31 +220,35 @@
 .message-author {
   font-weight: 600;
   font-size: 14px;
-  color: #1a1a2e;
+  color: var(--sg-color-text);
+}
+
+.message.own .message-author {
+  color: white;
 }
 
 .message-time {
   font-size: 12px;
-  color: #64748b;
+  color: var(--sg-color-text-muted);
 }
 
 .message.own .message-time {
-  color: #166534;
+  color: rgb(255 255 255 / 0.8);
 }
 
 .message-content {
-  color: #374151;
+  color: var(--sg-color-text);
   line-height: 1.5;
 }
 
 .message.own .message-content {
-  color: #1a1a2e;
+  color: white;
 }
 
 .message-input {
   padding: 16px 24px;
-  background: white;
-  border-top: 1px solid #e5e7eb;
+  background: var(--sg-color-surface);
+  border-top: 1px solid var(--sg-color-border);
   display: flex;
   gap: 12px;
 }
@@ -244,20 +256,20 @@
 .message-input input {
   flex: 1;
   padding: 12px 16px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--sg-color-border);
   border-radius: 8px;
   font-size: 14px;
 }
 
 .message-input input:focus {
   outline: none;
-  border-color: #4ade80;
+  border-color: var(--sg-color-primary);
 }
 
 .message-input button {
   padding: 12px 24px;
-  background: #4ade80;
-  color: #1a1a2e;
+  background: var(--sg-color-primary);
+  color: white;
   border: none;
   border-radius: 8px;
   font-weight: 600;
@@ -265,7 +277,7 @@
 }
 
 .message-input button:hover {
-  background: #22c55e;
+  background: var(--sg-color-primary-hover);
 }
 
 .no-channel-selected {
@@ -274,10 +286,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: var(--sg-color-text-muted);
 }
 
 .no-channel-selected h3 {
   margin: 0 0 8px 0;
-  color: #1a1a2e;
+  color: var(--sg-color-text);
 }

@@ -126,21 +126,22 @@ function ChatPage() {
         </div>
         <div class="channel-list">
           {threads.value.map((thread) => (
-            <div
+            <button
+              type="button"
               key={thread.threadId}
               class={`channel-item ${selectedThread.value === thread.threadId ? 'active' : ''}`}
               onClick={() => selectThread(thread.threadId)}
             >
               <span class="thread-label">#</span>
-              <div class="thread-info">
-                <div class="thread-name">
+              <span class="thread-info">
+                <span class="thread-name">
                   {getParticipantLabel(thread)}
                   {!thread.isRead && <span class="unread-dot" />}
-                </div>
-                <div class="thread-preview">{thread.subject}</div>
-              </div>
+                </span>
+                <span class="thread-preview">{thread.subject}</span>
+              </span>
               <span class="thread-time">{formatTime(thread.lastReceivedAt)}</span>
-            </div>
+            </button>
           ))}
           {threads.value.length === 0 && (
             <div class="no-channels">No email threads yet. Start a conversation!</div>
@@ -176,7 +177,8 @@ function ChatPage() {
             <div class="message-input">
               <input
                 type="text"
-                placeholder={`Reply...`}
+                aria-label="Reply message"
+                placeholder="Reply…"
                 value={newMessage}
                 onInput={(e) => (newMessage.value = (e.target as HTMLInputElement).value)}
                 onKeyDown={(e) => e.key === 'Enter' && sendReply()}
