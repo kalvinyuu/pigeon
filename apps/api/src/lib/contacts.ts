@@ -1,9 +1,9 @@
-import { and, eq, desc, or } from "drizzle-orm";
-import { schema } from "@shopg41/db";
-import { db } from "../auth/index.js";
-import { tenantFilter } from "./auth.js";
+import { and, eq, desc, or } from "drizzle-orm"
+import { schema } from "@shopg41/db"
+import { db } from "../auth/index.js"
+import { tenantFilter } from "./auth.js"
 
-const normalize = (addr: string) => (addr || "").trim().toLowerCase();
+const normalize = (addr: string) => (addr || "").trim().toLowerCase()
 
 export async function captureContactFromEmail(
   email: string,
@@ -11,12 +11,12 @@ export async function captureContactFromEmail(
   tenantId: number | null,
   originalEmailId?: string | null,
 ): Promise<number | null> {
-  const addr = normalize(email);
-  if (!addr || !addr.includes("@")) return null;
+  const addr = normalize(email)
+  if (!addr || !addr.includes("@")) return null
   // contacts.tenant_id is NOT NULL, so there is no row we could write without a
   // tenant. Bail before the queries: eq(column, null) would match nothing and
   // the insert would fail on the constraint.
-  if (tenantId == null) return null;
+  if (tenantId == null) return null
 
   const own = await db
     .select({ id: schema.emailAccounts.id })
@@ -30,26 +30,23 @@ export async function captureContactFromEmail(
         eq(schema.emailAccounts.tenantId, tenantId),
       ),
     )
-    .limit(1);
-  if (own.length > 0) return null;
+    .limit(1)
+  if (own.length > 0) return null
 
   const existing = await db
     .select()
     .from(schema.contacts)
-    .where(
-      and(eq(schema.contacts.email, addr), eq(schema.contacts.tenantId, tenantId)),
-    )
-    .limit(1);
+    .where(and(eq(schema.contacts.email, addr), eq(schema.contacts.tenantId, tenantId)))
+    .limit(1)
 
-  const now = new Date();
+  const now = new Date()
   if (existing[0]) {
-    const c = existing[0];
-    const updates: Record<string, any> = { lastActivity: now, updatedAt: now };
-    if (!c.name && name) updates.name = name;
-    if (!c.originalEmailId && originalEmailId)
-      updates.originalEmailId = originalEmailId;
-    await db.update(schema.contacts).set(updates).where(eq(schema.contacts.id, c.id));
-    return c.id;
+    const c = existing[0]
+    const updates: Record<string, any> = { lastActivity: now, updatedAt: now }
+    if (!c.name && name) updates.name = name
+    if (!c.originalEmailId && originalEmailId) updates.originalEmailId = originalEmailId
+    await db.update(schema.contacts).set(updates).where(eq(schema.contacts.id, c.id))
+    return c.id
   }
 
   const rows = await db
@@ -62,8 +59,8 @@ export async function captureContactFromEmail(
       originalEmailId: originalEmailId || null,
       lastActivity: now,
     })
-    .returning({ id: schema.contacts.id });
-  return rows[0]?.id ?? null;
+    .returning({ id: schema.contacts.id })
+  return rows[0]?.id ?? null
 }
 
 export async function contactEmails(
@@ -71,7 +68,7 @@ export async function contactEmails(
   tenantId: number | null,
   limit = 50,
 ): Promise<any[]> {
-  const addr = normalize(contactEmail);
+  const addr = normalize(contactEmail)
   const rows = await db
     .select()
     .from(schema.emails)
@@ -84,6 +81,6 @@ export async function contactEmails(
       ),
     )
     .orderBy(desc(schema.emails.receivedAt))
-    .limit(limit);
-  return rows;
+    .limit(limit)
+  return rows
 }

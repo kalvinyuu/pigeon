@@ -1,4 +1,4 @@
-import type { OpenApiSchema, SecurityRequirement } from "@shopg41/openapi";
+import type { OpenApiSchema, SecurityRequirement } from "@shopg41/openapi"
 
 export const ErrorSchema: OpenApiSchema = {
   type: "object",
@@ -6,7 +6,7 @@ export const ErrorSchema: OpenApiSchema = {
   properties: {
     error: { type: "string", description: "Human-readable error message" },
   },
-};
+}
 
 export const EmailAccount: OpenApiSchema = {
   type: "object",
@@ -19,7 +19,7 @@ export const EmailAccount: OpenApiSchema = {
     createdAt: { type: "string", nullable: true },
     updatedAt: { type: "string", nullable: true },
   },
-};
+}
 
 export const Folder: OpenApiSchema = {
   type: "object",
@@ -34,7 +34,7 @@ export const Folder: OpenApiSchema = {
     createdAt: { type: "string", nullable: true },
     updatedAt: { type: "string", nullable: true },
   },
-};
+}
 
 export const Attachment: OpenApiSchema = {
   type: "object",
@@ -46,7 +46,7 @@ export const Attachment: OpenApiSchema = {
     size: { type: "integer", nullable: true },
     cid: { type: "string", nullable: true },
   },
-};
+}
 
 export const Email: OpenApiSchema = {
   type: "object",
@@ -71,7 +71,7 @@ export const Email: OpenApiSchema = {
     receivedAt: { type: "string", nullable: true },
     size: { type: "integer", nullable: true },
   },
-};
+}
 
 export const Thread: OpenApiSchema = {
   type: "object",
@@ -88,7 +88,7 @@ export const Thread: OpenApiSchema = {
     lastEmailId: { type: "string" },
     messageCount: { type: "integer" },
   },
-};
+}
 
 export const ThreadMessage: OpenApiSchema = {
   allOf: [{ $ref: "#/components/schemas/Email" }],
@@ -98,7 +98,7 @@ export const ThreadMessage: OpenApiSchema = {
     inReplyTo: { type: "string", nullable: true },
     threadId: { type: "string", nullable: true },
   },
-};
+}
 
 export const Todo: OpenApiSchema = {
   type: "object",
@@ -120,7 +120,7 @@ export const Todo: OpenApiSchema = {
     createdAt: { type: "string" },
     updatedAt: { type: "string" },
   },
-};
+}
 
 export const Contact: OpenApiSchema = {
   type: "object",
@@ -135,7 +135,7 @@ export const Contact: OpenApiSchema = {
     createdAt: { type: "string", nullable: true },
     updatedAt: { type: "string", nullable: true },
   },
-};
+}
 
 export const Pipeline: OpenApiSchema = {
   type: "object",
@@ -146,7 +146,7 @@ export const Pipeline: OpenApiSchema = {
     createdAt: { type: "string", nullable: true },
     updatedAt: { type: "string", nullable: true },
   },
-};
+}
 
 export const PipelineStage: OpenApiSchema = {
   type: "object",
@@ -158,7 +158,7 @@ export const PipelineStage: OpenApiSchema = {
     tenantId: { type: "integer", nullable: true },
     createdAt: { type: "string", nullable: true },
   },
-};
+}
 
 export const Deal: OpenApiSchema = {
   type: "object",
@@ -173,7 +173,7 @@ export const Deal: OpenApiSchema = {
     createdAt: { type: "string", nullable: true },
     updatedAt: { type: "string", nullable: true },
   },
-};
+}
 
 export const CalendarEvent: OpenApiSchema = {
   type: "object",
@@ -187,7 +187,7 @@ export const CalendarEvent: OpenApiSchema = {
     altDestination: { type: "string", nullable: true },
     createdAt: { type: "string", nullable: true },
   },
-};
+}
 
 export const componentSchemas: Record<string, OpenApiSchema> = {
   Email,
@@ -203,6 +203,6 @@ export const componentSchemas: Record<string, OpenApiSchema> = {
   Deal,
   CalendarEvent,
   Error: ErrorSchema,
-};
+}
 
-export const cookieAuth: SecurityRequirement[] = [{ cookieAuth: [] }];
+export const cookieAuth: SecurityRequirement[] = [{ cookieAuth: [] }]

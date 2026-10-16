@@ -1,5 +1,5 @@
-import type { OpenApiHostConfig } from "@shopg41/openapi";
-import { componentSchemas } from "./schema";
+import type { OpenApiHostConfig } from "@shopg41/openapi"
+import { componentSchemas } from "./schema"
 
 export const hostConfig: OpenApiHostConfig = {
   title: "Pigeon API",
@@ -31,4 +31,4 @@ export const hostConfig: OpenApiHostConfig = {
   securitySchemes: {
     cookieAuth: { type: "apiKey", in: "cookie", name: "session" },
   },
-};
+}

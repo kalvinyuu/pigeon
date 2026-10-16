@@ -1,82 +1,82 @@
-import { useSignal, useSignalEffect } from '@preact/signals';
-import { route } from 'preact-router';
-import { queryClient } from '@shopg41/ui';
-import { api, type Email } from '../lib/api';
-import { accounts, loadMailbox, folderByName } from '../lib/mailbox';
-import { EmailList } from '../components/EmailList';
-import { Button, EmptyState, PageHeader } from '../components/ui';
+import { useSignal, useSignalEffect } from "@preact/signals"
+import { route } from "preact-router"
+import { queryClient } from "@shopg41/ui"
+import { api, type Email } from "../lib/api"
+import { accounts, loadMailbox, folderByName } from "../lib/mailbox"
+import { EmailList } from "../components/EmailList"
+import { Button, EmptyState, PageHeader } from "../components/ui"
 
 function resolveName(folder?: string) {
-  if (folder) return folder;
-  const p = (window.location.pathname || '/').split('?')[0];
-  if (p === '/' || p === '') return 'Inbox';
-  const seg = p.split('/').pop() || 'Inbox';
-  return seg.charAt(0).toUpperCase() + seg.slice(1);
+  if (folder) return folder
+  const p = (window.location.pathname || "/").split("?")[0]
+  if (p === "/" || p === "") return "Inbox"
+  const seg = p.split("/").pop() || "Inbox"
+  return seg.charAt(0).toUpperCase() + seg.slice(1)
 }
 
 function FolderPage({ folder }: { folder?: string }) {
-  const label = resolveName(folder);
-  const labelSignal = useSignal(label);
-  if (labelSignal.value !== label) labelSignal.value = label;
-  const isDraftFolder = label.toLowerCase() === 'drafts';
+  const label = resolveName(folder)
+  const labelSignal = useSignal(label)
+  if (labelSignal.value !== label) labelSignal.value = label
+  const isDraftFolder = label.toLowerCase() === "drafts"
 
-  const emails = useSignal<Email[]>([]);
-  const loading = useSignal(true);
-  const loadingMore = useSignal(false);
-  const hasMore = useSignal(false);
+  const emails = useSignal<Email[]>([])
+  const loading = useSignal(true)
+  const loadingMore = useSignal(false)
+  const hasMore = useSignal(false)
 
   const load = async (reset: boolean) => {
-    const offset = reset ? 0 : emails.value.length;
+    const offset = reset ? 0 : emails.value.length
     const data = await queryClient.fetchQuery({
-      queryKey: ['emails', labelSignal.value, offset],
+      queryKey: ["emails", labelSignal.value, offset],
       queryFn: () => api.emails(folderByName(labelSignal.value)?.id, offset, 50),
-    });
-    emails.value = reset ? data.emails : [...emails.value, ...data.emails];
-    hasMore.value = data.emails.length === 50;
-  };
+    })
+    emails.value = reset ? data.emails : [...emails.value, ...data.emails]
+    hasMore.value = data.emails.length === 50
+  }
 
   useSignalEffect(() => {
-    labelSignal.value;
-    loading.value = true;
+    labelSignal.value
+    loading.value = true
     loadMailbox()
       .then(() => load(true))
       .catch(() => {})
       .finally(() => {
-        loading.value = false;
-      });
-  });
+        loading.value = false
+      })
+  })
 
   const toggleStar = async (email: Email) => {
-    const next = !email.isStarred;
-    await api.patchEmail(email.id, { isStarred: next }).catch(() => {});
-    emails.value = emails.value.map((e) => (e.id === email.id ? { ...e, isStarred: next } : e));
-  };
+    const next = !email.isStarred
+    await api.patchEmail(email.id, { isStarred: next }).catch(() => {})
+    emails.value = emails.value.map((e) => (e.id === email.id ? { ...e, isStarred: next } : e))
+  }
 
   const toggleRead = async (email: Email) => {
-    const next = !email.isRead;
-    await api.patchEmail(email.id, { isRead: next }).catch(() => {});
-    emails.value = emails.value.map((e) => (e.id === email.id ? { ...e, isRead: next } : e));
-  };
+    const next = !email.isRead
+    await api.patchEmail(email.id, { isRead: next }).catch(() => {})
+    emails.value = emails.value.map((e) => (e.id === email.id ? { ...e, isRead: next } : e))
+  }
 
   const loadMore = async () => {
-    loadingMore.value = true;
-    await load(false);
-    loadingMore.value = false;
-  };
+    loadingMore.value = true
+    await load(false)
+    loadingMore.value = false
+  }
 
-  const count = emails.value.length;
+  const count = emails.value.length
 
   return (
     <div class="mx-auto max-w-3xl px-6 py-8">
       <PageHeader
         title={label}
-        meta={count > 0 ? `${count} message${count === 1 ? '' : 's'}` : undefined}
+        meta={count > 0 ? `${count} message${count === 1 ? "" : "s"}` : undefined}
       />
       {accounts.value.length === 0 && !loading.value ? (
         <EmptyState
           title="No mailbox yet"
           body="Add a custom domain email in Settings to start using your mailbox."
-          action={<Button onClick={() => route('/settings')}>Open Settings</Button>}
+          action={<Button onClick={() => route("/settings")}>Open Settings</Button>}
         />
       ) : (
         <EmailList
@@ -91,7 +91,7 @@ function FolderPage({ folder }: { folder?: string }) {
         />
       )}
     </div>
-  );
+  )
 }
 
-export default FolderPage;
+export default FolderPage

@@ -6,21 +6,21 @@ import {
   ref,
   arrayOf,
   ErrorSchema,
-} from "@shopg41/openapi";
-import { cookieAuth } from "./schema";
+} from "@shopg41/openapi"
+import { cookieAuth } from "./schema"
 
-const emailArray = arrayOf(ref("Email"));
-const folderArray = arrayOf(ref("Folder"));
-const accountArray = arrayOf(ref("EmailAccount"));
-const todoArray = arrayOf(ref("Todo"));
-const threadArray = arrayOf(ref("Thread"));
-const messageArray = arrayOf(ref("ThreadMessage"));
-const contactArray = arrayOf(ref("Contact"));
-const eventArray = arrayOf(ref("CalendarEvent"));
+const emailArray = arrayOf(ref("Email"))
+const folderArray = arrayOf(ref("Folder"))
+const accountArray = arrayOf(ref("EmailAccount"))
+const todoArray = arrayOf(ref("Todo"))
+const threadArray = arrayOf(ref("Thread"))
+const messageArray = arrayOf(ref("ThreadMessage"))
+const contactArray = arrayOf(ref("Contact"))
+const eventArray = arrayOf(ref("CalendarEvent"))
 
-const unauthorized = jsonResponse("Unauthorized", ref("Error"));
-const notFound = jsonResponse("Not found", ref("Error"));
-const badRequest = jsonResponse("Invalid request", ref("Error"));
+const unauthorized = jsonResponse("Unauthorized", ref("Error"))
+const notFound = jsonResponse("Not found", ref("Error"))
+const badRequest = jsonResponse("Invalid request", ref("Error"))
 
 // ---------------------------------------------------------------------------
 // System
@@ -31,7 +31,7 @@ registerRoute({
   summary: "Health check",
   tags: ["System"],
   responses: { 200: { description: "Service is healthy" } },
-});
+})
 
 registerRoute({
   method: "GET",
@@ -40,7 +40,7 @@ registerRoute({
   description: "Full machine-readable API contract, auto-generated from the route registry.",
   tags: ["System"],
   responses: { 200: { description: "OpenAPI spec JSON" } },
-});
+})
 
 registerRoute({
   method: "GET",
@@ -48,7 +48,7 @@ registerRoute({
   summary: "API reference documentation (Scalar)",
   tags: ["System"],
   responses: { 200: { description: "HTML documentation" } },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Auth (better-auth)
@@ -75,7 +75,7 @@ registerRoute({
     },
   },
   responses: { 200: { description: "Session created" }, 400: badRequest },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -98,7 +98,7 @@ registerRoute({
     },
   },
   responses: { 200: { description: "Session created" }, 401: unauthorized },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -107,7 +107,7 @@ registerRoute({
   tags: ["Auth"],
   security: cookieAuth,
   responses: { 200: { description: "Signed out" } },
-});
+})
 
 registerRoute({
   method: "GET",
@@ -116,7 +116,7 @@ registerRoute({
   tags: ["Auth"],
   security: cookieAuth,
   responses: { 200: { description: "Current session or null" } },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Email accounts
@@ -134,7 +134,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -165,7 +165,7 @@ registerRoute({
     400: badRequest,
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -187,7 +187,7 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
 registerRoute({
   method: "DELETE",
@@ -204,7 +204,7 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Folders
@@ -225,7 +225,7 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Emails
@@ -248,7 +248,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "GET",
@@ -270,7 +270,7 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
 registerRoute({
   method: "GET",
@@ -280,7 +280,7 @@ registerRoute({
   security: cookieAuth,
   parameters: [idSchema("id"), idSchema("attachmentId")],
   responses: { 200: { description: "Attachment bytes" }, 404: notFound },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -289,7 +289,7 @@ registerRoute({
   tags: ["Emails"],
   security: cookieAuth,
   responses: { 201: jsonResponse("Attachment created", ref("Attachment")), 401: unauthorized },
-});
+})
 
 registerRoute({
   method: "DELETE",
@@ -299,7 +299,7 @@ registerRoute({
   security: cookieAuth,
   parameters: [idSchema()],
   responses: { 200: { description: "Deleted" }, 401: unauthorized, 404: notFound },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -326,7 +326,7 @@ registerRoute({
     },
   },
   responses: { 201: jsonResponse("Draft created", ref("Email")), 401: unauthorized },
-});
+})
 
 registerRoute({
   method: "PUT",
@@ -336,7 +336,7 @@ registerRoute({
   security: cookieAuth,
   parameters: [idSchema()],
   responses: { 200: jsonResponse("Draft updated", ref("Email")), 401: unauthorized, 404: notFound },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -366,7 +366,7 @@ registerRoute({
     },
   },
   responses: { 200: { description: "Email sent" }, 400: badRequest, 401: unauthorized },
-});
+})
 
 registerRoute({
   method: "PATCH",
@@ -386,7 +386,7 @@ registerRoute({
     },
   },
   responses: { 200: { description: "Updated" }, 401: unauthorized, 404: notFound },
-});
+})
 
 registerRoute({
   method: "DELETE",
@@ -396,7 +396,7 @@ registerRoute({
   security: cookieAuth,
   parameters: [idSchema()],
   responses: { 200: { description: "Deleted" }, 401: unauthorized, 404: notFound },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Chat (email threads)
@@ -414,7 +414,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "GET",
@@ -430,7 +430,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -459,7 +459,7 @@ registerRoute({
     },
   },
   responses: { 200: { description: "Reply sent" }, 401: unauthorized },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Notes
@@ -477,7 +477,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -502,8 +502,12 @@ registerRoute({
       },
     },
   },
-  responses: { 201: jsonResponse("Note created", ref("Email")), 400: badRequest, 401: unauthorized },
-});
+  responses: {
+    201: jsonResponse("Note created", ref("Email")),
+    400: badRequest,
+    401: unauthorized,
+  },
+})
 
 // ---------------------------------------------------------------------------
 // Todos
@@ -515,10 +519,7 @@ registerRoute({
   tags: ["Todos"],
   security: cookieAuth,
   parameters: [
-    queryParam(
-      "due",
-      { type: "string", enum: ["overdue", "today", "this_week", "later"] },
-    ),
+    queryParam("due", { type: "string", enum: ["overdue", "today", "this_week", "later"] }),
     queryParam("status", { type: "string", enum: ["pending", "done"] }),
   ],
   responses: {
@@ -528,7 +529,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -557,7 +558,7 @@ registerRoute({
     },
   },
   responses: { 201: jsonResponse("Todo created", ref("Todo")), 400: badRequest, 401: unauthorized },
-});
+})
 
 registerRoute({
   method: "PATCH",
@@ -583,7 +584,7 @@ registerRoute({
     },
   },
   responses: { 200: jsonResponse("Todo updated", ref("Todo")), 401: unauthorized, 404: notFound },
-});
+})
 
 registerRoute({
   method: "DELETE",
@@ -593,7 +594,7 @@ registerRoute({
   security: cookieAuth,
   parameters: [idSchema()],
   responses: { 200: { description: "Deleted" }, 401: unauthorized, 404: notFound },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Search
@@ -615,7 +616,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Contacts
@@ -642,7 +643,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "GET",
@@ -659,7 +660,7 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -690,7 +691,7 @@ registerRoute({
     400: badRequest,
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "PATCH",
@@ -714,7 +715,7 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
 registerRoute({
   method: "DELETE",
@@ -724,7 +725,7 @@ registerRoute({
   security: cookieAuth,
   parameters: [idSchema()],
   responses: { 200: { description: "Deleted" }, 401: unauthorized, 404: notFound },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Deals
@@ -746,7 +747,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -774,7 +775,7 @@ registerRoute({
     400: badRequest,
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -804,7 +805,7 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
 registerRoute({
   method: "GET",
@@ -819,7 +820,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -853,7 +854,7 @@ registerRoute({
     400: badRequest,
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "PATCH",
@@ -885,7 +886,7 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
 registerRoute({
   method: "DELETE",
@@ -895,7 +896,7 @@ registerRoute({
   security: cookieAuth,
   parameters: [idSchema()],
   responses: { 200: { description: "Deleted" }, 401: unauthorized, 404: notFound },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Events
@@ -907,7 +908,7 @@ registerRoute({
   tags: ["Events"],
   security: cookieAuth,
   responses: { 200: jsonResponse("Events", eventArray), 401: unauthorized },
-});
+})
 
 registerRoute({
   method: "POST",
@@ -933,8 +934,12 @@ registerRoute({
       },
     },
   },
-  responses: { 201: jsonResponse("Event created", ref("CalendarEvent")), 400: badRequest, 401: unauthorized },
-});
+  responses: {
+    201: jsonResponse("Event created", ref("CalendarEvent")),
+    400: badRequest,
+    401: unauthorized,
+  },
+})
 
 registerRoute({
   method: "PUT",
@@ -943,8 +948,12 @@ registerRoute({
   tags: ["Events"],
   security: cookieAuth,
   parameters: [idSchema()],
-  responses: { 200: jsonResponse("Event updated", ref("CalendarEvent")), 401: unauthorized, 404: notFound },
-});
+  responses: {
+    200: jsonResponse("Event updated", ref("CalendarEvent")),
+    401: unauthorized,
+    404: notFound,
+  },
+})
 
 registerRoute({
   method: "DELETE",
@@ -954,7 +963,7 @@ registerRoute({
   security: cookieAuth,
   parameters: [idSchema()],
   responses: { 200: { description: "Deleted" }, 401: unauthorized, 404: notFound },
-});
+})
 
 // ---------------------------------------------------------------------------
 // Plugins (admin)
@@ -982,7 +991,7 @@ registerRoute({
     }),
     401: unauthorized,
   },
-});
+})
 
 registerRoute({
   method: "PATCH",
@@ -1016,6 +1025,6 @@ registerRoute({
     401: unauthorized,
     404: notFound,
   },
-});
+})
 
-export { ErrorSchema };
+export { ErrorSchema }

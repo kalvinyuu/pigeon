@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { signal } from "@preact/signals"
 
-export const searchInput = signal('');
-export const searchQuery = signal('');
+export const searchInput = signal("")
+export const searchQuery = signal("")

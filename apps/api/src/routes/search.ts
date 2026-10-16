@@ -1,22 +1,21 @@
-import { Hono } from "hono";
-import { sql } from "drizzle-orm";
-import { db } from "../auth/index.js";
-import { getUserId, getTenantId } from "../lib/auth.js";
+import { Hono } from "hono"
+import { sql } from "drizzle-orm"
+import { db } from "../auth/index.js"
+import { getUserId, getTenantId } from "../lib/auth.js"
 
-const search = new Hono();
+const search = new Hono()
 
 search.get("/", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
 
-  const q = (c.req.query("q") || "").trim();
-  const limit = Math.min(parseInt(c.req.query("limit") || "50") || 50, 100);
-  if (!q) return c.json({ emails: [] });
+  const q = (c.req.query("q") || "").trim()
+  const limit = Math.min(parseInt(c.req.query("limit") || "50") || 50, 100)
+  if (!q) return c.json({ emails: [] })
 
-  const tenantCond =
-    tenantId == null ? sql`e.tenant_id IS NULL` : sql`e.tenant_id = ${tenantId}`;
-  const pattern = `%${q}%`;
+  const tenantCond = tenantId == null ? sql`e.tenant_id IS NULL` : sql`e.tenant_id = ${tenantId}`
+  const pattern = `%${q}%`
 
   const rows = await db.execute(sql`
     SELECT e.id, e.account_id AS "accountId", e.folder_id AS "folderId",
@@ -40,9 +39,9 @@ search.get("/", async (c) => {
       )
     ORDER BY rank DESC NULLS LAST, e.received_at DESC
     LIMIT ${limit}
-  `);
+  `)
 
-  return c.json({ emails: rows.rows });
-});
+  return c.json({ emails: rows.rows })
+})
 
-export default search;
+export default search

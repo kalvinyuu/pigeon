@@ -1,98 +1,95 @@
-import { useSignal, useSignalEffect, useComputed } from '@preact/signals';
-import { route } from 'preact-router';
-import { queryClient, useQuery } from '@shopg41/ui';
-import { api } from '../lib/api';
-import { loadMailbox, folderByName } from '../lib/mailbox';
-import { AppLink, Button, EmptyState, IconButton, Loading } from '../components/ui';
+import { useSignal, useSignalEffect, useComputed } from "@preact/signals"
+import { route } from "preact-router"
+import { queryClient, useQuery } from "@shopg41/ui"
+import { api } from "../lib/api"
+import { loadMailbox, folderByName } from "../lib/mailbox"
+import { AppLink, Button, EmptyState, IconButton, Loading } from "../components/ui"
 
 function EmailPage({ id }: { id: string; [key: string]: any }) {
-  const idSignal = useSignal(id);
-  if (idSignal.value !== id) idSignal.value = id;
+  const idSignal = useSignal(id)
+  if (idSignal.value !== id) idSignal.value = id
 
-  const showHtml = useSignal(false);
+  const showHtml = useSignal(false)
 
   const detailQuery = useQuery(() => ({
-    queryKey: ['email', idSignal.value],
+    queryKey: ["email", idSignal.value],
     queryFn: () => api.email(idSignal.value),
-  }));
-  const detail = detailQuery.data;
-  const loading = detailQuery.isLoading;
-  const error = useComputed(() => (detailQuery.error.value ? 'Email not found' : ''));
+  }))
+  const detail = detailQuery.data
+  const loading = detailQuery.isLoading
+  const error = useComputed(() => (detailQuery.error.value ? "Email not found" : ""))
 
   useSignalEffect(() => {
-    const d = detailQuery.data.value;
-    if (d) showHtml.value = d.text.trim().length === 0 && d.html.trim().length > 0;
-  });
+    const d = detailQuery.data.value
+    if (d) showHtml.value = d.text.trim().length === 0 && d.html.trim().length > 0
+  })
 
   useSignalEffect(() => {
-    api.patchEmail(idSignal.value, { isRead: true }).catch(() => {});
-    loadMailbox().catch(() => {});
-  });
+    api.patchEmail(idSignal.value, { isRead: true }).catch(() => {})
+    loadMailbox().catch(() => {})
+  })
 
   const toggleStar = async () => {
-    const d = detail.value;
-    if (!d) return;
-    const next = !d.email.isStarred;
-    await api.patchEmail(idSignal.value, { isStarred: next }).catch(() => {});
-    queryClient.setQueryData(['email', idSignal.value], {
+    const d = detail.value
+    if (!d) return
+    const next = !d.email.isStarred
+    await api.patchEmail(idSignal.value, { isStarred: next }).catch(() => {})
+    queryClient.setQueryData(["email", idSignal.value], {
       ...d,
       email: { ...d.email, isStarred: next },
-    });
-  };
+    })
+  }
 
   const markUnread = async () => {
-    await api.patchEmail(idSignal.value, { isRead: false }).catch(() => {});
-    route('/inbox');
-  };
+    await api.patchEmail(idSignal.value, { isRead: false }).catch(() => {})
+    route("/inbox")
+  }
 
   const handleTrash = async () => {
-    const d = detail.value;
-    if (!d) return;
-    const trash = folderByName('Trash');
+    const d = detail.value
+    if (!d) return
+    const trash = folderByName("Trash")
     if (trash && d.email.folderId !== trash.id) {
-      await api.patchEmail(idSignal.value, { folderId: trash.id }).catch(() => {});
+      await api.patchEmail(idSignal.value, { folderId: trash.id }).catch(() => {})
     } else {
-      await api.deleteEmail(idSignal.value).catch(() => {});
+      await api.deleteEmail(idSignal.value).catch(() => {})
     }
-    route('/inbox');
-  };
+    route("/inbox")
+  }
 
   if (loading.value) {
     return (
       <div class="mx-auto max-w-3xl px-6 py-8">
         <Loading label="Opening message…" />
       </div>
-    );
+    )
   }
 
   if (error.value || !detail.value) {
     return (
       <div class="mx-auto max-w-3xl px-6 py-8">
         <EmptyState
-          title={error.value || 'Email not found'}
+          title={error.value || "Email not found"}
           body="It may have been deleted or moved."
-          action={<Button onClick={() => route('/inbox')}>Back to Inbox</Button>}
+          action={<Button onClick={() => route("/inbox")}>Back to Inbox</Button>}
         />
       </div>
-    );
+    )
   }
 
-  const { email, text, html, attachments } = detail.value;
+  const { email, text, html, attachments } = detail.value
 
   const formatDate = (dateStr: string) =>
     new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(dateStr));
-  const initials = (email.fromName || email.fromAddress || '?')[0].toUpperCase();
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(dateStr))
+  const initials = (email.fromName || email.fromAddress || "?")[0].toUpperCase()
 
   return (
     <div class="mx-auto max-w-3xl px-6 py-8">
       <div class="mb-6 flex flex-wrap items-center gap-2">
-        <AppLink
-          href="/inbox"
-          class="text-sm text-sg-muted transition-colors hover:text-sg-text"
-        >
+        <AppLink href="/inbox" class="text-sm text-sg-muted transition-colors hover:text-sg-text">
           ← Inbox
         </AppLink>
         <div class="ml-auto flex flex-wrap items-center gap-2">
@@ -103,11 +100,11 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
             Forward
           </Button>
           <IconButton
-            label={email.isStarred ? 'Unstar' : 'Star'}
-            class={email.isStarred ? 'text-amber-500' : ''}
+            label={email.isStarred ? "Unstar" : "Star"}
+            class={email.isStarred ? "text-amber-500" : ""}
             onClick={toggleStar}
           >
-            {email.isStarred ? '★' : '☆'}
+            {email.isStarred ? "★" : "☆"}
           </IconButton>
           <IconButton label="Mark unread" onClick={markUnread}>
             ●
@@ -119,7 +116,7 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
       </div>
 
       <h1 class="font-display text-2xl font-semibold tracking-tight text-sg-text">
-        {email.subject || '(No subject)'}
+        {email.subject || "(No subject)"}
       </h1>
 
       <div class="mt-4 flex items-center gap-3 border-b border-sg-border pb-5">
@@ -132,7 +129,7 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
           </p>
           <p class="truncate text-xs text-sg-muted">
             {email.fromAddress}
-            {email.toAddress ? ` → ${email.toAddress}` : ''}
+            {email.toAddress ? ` → ${email.toAddress}` : ""}
           </p>
         </div>
         <span class="shrink-0 text-xs text-sg-muted">{formatDate(email.receivedAt)}</span>
@@ -149,7 +146,7 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
             >
               <span class="min-w-0 flex-1 truncate text-sg-text">{att.filename}</span>
               <span class="shrink-0 text-xs text-sg-muted">
-                {att.size ? `${(att.size / 1024).toFixed(1)} KB` : ''}
+                {att.size ? `${(att.size / 1024).toFixed(1)} KB` : ""}
               </span>
               <span class="shrink-0 text-xs text-sg-primary">Download</span>
             </a>
@@ -160,7 +157,7 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
       {html && text.trim().length > 0 && (
         <div class="mt-5">
           <Button variant="secondary" onClick={() => (showHtml.value = !showHtml.value)}>
-            {showHtml.value ? 'Show plain text' : 'Show HTML'}
+            {showHtml.value ? "Show plain text" : "Show HTML"}
           </Button>
         </div>
       )}
@@ -169,11 +166,11 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
         {showHtml.value && html ? (
           <div dangerouslySetInnerHTML={{ __html: html }} />
         ) : (
-          <pre class="font-sans whitespace-pre-wrap">{text || email.preview || '(No body)'}</pre>
+          <pre class="font-sans whitespace-pre-wrap">{text || email.preview || "(No body)"}</pre>
         )}
       </div>
     </div>
-  );
+  )
 }
 
-export default EmailPage;
+export default EmailPage

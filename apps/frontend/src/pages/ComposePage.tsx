@@ -1,102 +1,109 @@
-import { useSignal, useSignalEffect } from '@preact/signals';
-import { route } from 'preact-router';
-import { queryClient } from '@shopg41/ui';
-import { api } from '../lib/api';
-import { accounts, loadMailbox } from '../lib/mailbox';
-import { AirmailStripe, Button, Card, Field, INPUT, PageHeader } from '../components/ui';
+import { useSignal, useSignalEffect } from "@preact/signals"
+import { route } from "preact-router"
+import { queryClient } from "@shopg41/ui"
+import { api } from "../lib/api"
+import { accounts, loadMailbox } from "../lib/mailbox"
+import { AirmailStripe, Button, Card, Field, INPUT, PageHeader } from "../components/ui"
 
 function getQuery() {
-  return new URLSearchParams(window.location.search);
+  return new URLSearchParams(window.location.search)
 }
 
 const quoteText = (text: string) =>
-  (text || '').split('\n').map((line) => `> ${line}`).join('\n');
+  (text || "")
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n")
 
 function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
-  const from = useSignal('');
-  const to = useSignal('');
-  const cc = useSignal('');
-  const bcc = useSignal('');
-  const subject = useSignal('');
-  const body = useSignal('');
-  const sending = useSignal(false);
-  const saving = useSignal(false);
-  const draftId = useSignal('');
-  const savedFlash = useSignal('');
-  const composeError = useSignal('');
-  const showCcBcc = useSignal(false);
+  const from = useSignal("")
+  const to = useSignal("")
+  const cc = useSignal("")
+  const bcc = useSignal("")
+  const subject = useSignal("")
+  const body = useSignal("")
+  const sending = useSignal(false)
+  const saving = useSignal(false)
+  const draftId = useSignal("")
+  const savedFlash = useSignal("")
+  const composeError = useSignal("")
+  const showCcBcc = useSignal(false)
 
-  const mode = getQuery().get('mode');
-  const draftParam = getQuery().get('draft');
+  const mode = getQuery().get("mode")
+  const draftParam = getQuery().get("draft")
 
-  const replyToSignal = useSignal(replyTo);
-  const modeSignal = useSignal(mode);
-  const draftParamSignal = useSignal(draftParam);
-  if (replyToSignal.value !== replyTo) replyToSignal.value = replyTo;
-  if (modeSignal.value !== mode) modeSignal.value = mode;
-  if (draftParamSignal.value !== draftParam) draftParamSignal.value = draftParam;
+  const replyToSignal = useSignal(replyTo)
+  const modeSignal = useSignal(mode)
+  const draftParamSignal = useSignal(draftParam)
+  if (replyToSignal.value !== replyTo) replyToSignal.value = replyTo
+  if (modeSignal.value !== mode) modeSignal.value = mode
+  if (draftParamSignal.value !== draftParam) draftParamSignal.value = draftParam
 
   useSignalEffect(() => {
-    const draftParam = draftParamSignal.value;
-    const replyTo = replyToSignal.value;
-    const mode = modeSignal.value;
+    const draftParam = draftParamSignal.value
+    const replyTo = replyToSignal.value
+    const mode = modeSignal.value
 
-    draftId.value = '';
-    savedFlash.value = '';
-    composeError.value = '';
-    to.value = '';
-    cc.value = '';
-    bcc.value = '';
-    subject.value = '';
-    body.value = '';
+    draftId.value = ""
+    savedFlash.value = ""
+    composeError.value = ""
+    to.value = ""
+    cc.value = ""
+    bcc.value = ""
+    subject.value = ""
+    body.value = ""
 
     loadMailbox().then(async () => {
       if (!from.value && accounts.value.length > 0) {
-        from.value = accounts.value[0].email;
+        from.value = accounts.value[0].email
       }
 
       if (draftParam) {
         try {
           const d = await queryClient.fetchQuery({
-            queryKey: ['email', draftParam],
+            queryKey: ["email", draftParam],
             queryFn: () => api.email(draftParam),
-          });
-          draftId.value = draftParam;
-          from.value = d.email.fromAddress || from.value;
-          to.value = d.email.toAddress || '';
-          cc.value = d.email.cc || '';
-          bcc.value = d.email.bcc || '';
-          subject.value = d.email.subject || '';
-          body.value = d.text;
-          showCcBcc.value = !!(d.email.cc || d.email.bcc);
+          })
+          draftId.value = draftParam
+          from.value = d.email.fromAddress || from.value
+          to.value = d.email.toAddress || ""
+          cc.value = d.email.cc || ""
+          bcc.value = d.email.bcc || ""
+          subject.value = d.email.subject || ""
+          body.value = d.text
+          showCcBcc.value = !!(d.email.cc || d.email.bcc)
         } catch {}
-        return;
+        return
       }
 
       if (replyTo && mode) {
         try {
           const d = await queryClient.fetchQuery({
-            queryKey: ['email', replyTo],
+            queryKey: ["email", replyTo],
             queryFn: () => api.email(replyTo),
-          });
-          const e = d.email;
-          const date = e.receivedAt ? new Date(e.receivedAt).toLocaleString() : '';
-          const sender = e.fromName ? `${e.fromName} <${e.fromAddress}>` : e.fromAddress;
+          })
+          const e = d.email
+          const date = e.receivedAt ? new Date(e.receivedAt).toLocaleString() : ""
+          const sender = e.fromName ? `${e.fromName} <${e.fromAddress}>` : e.fromAddress
 
-          if (mode === 'reply') {
-            to.value = e.fromAddress;
-            subject.value = /^re:/i.test(e.subject || '') ? e.subject || '' : `Re: ${e.subject || ''}`;
-            body.value = `\n\nOn ${date}, ${sender} wrote:\n\n${quoteText(d.text)}`;
-          } else if (mode === 'forward') {
-            subject.value = /^fwd:/i.test(e.subject || '') ? e.subject || '' : `Fwd: ${e.subject || ''}`;
+          if (mode === "reply") {
+            to.value = e.fromAddress
+            subject.value = /^re:/i.test(e.subject || "")
+              ? e.subject || ""
+              : `Re: ${e.subject || ""}`
+            body.value = `\n\nOn ${date}, ${sender} wrote:\n\n${quoteText(d.text)}`
+          } else if (mode === "forward") {
+            subject.value = /^fwd:/i.test(e.subject || "")
+              ? e.subject || ""
+              : `Fwd: ${e.subject || ""}`
             body.value =
               `\n\n---------- Forwarded message ----------\n` +
-              `From: ${sender}\nDate: ${date}\nSubject: ${e.subject || ''}\nTo: ${e.toAddress || ''}\n\n${d.text}`;
+              `From: ${sender}\nDate: ${date}\nSubject: ${e.subject || ""}\nTo: ${e.toAddress || ""}\n\n${d.text}`
           }
         } catch {}
       }
-    });
-  });
+    })
+  })
 
   // Warn on tab close / reload with an unsent message on screen.
   useSignalEffect(() => {
@@ -106,49 +113,58 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
       bcc.value.trim() ||
       subject.value.trim() ||
       body.value.trim()
-    );
-    if (!dirty) return;
+    )
+    if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  });
+      e.preventDefault()
+      e.returnValue = ""
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  })
 
   const handleSend = async () => {
-    if (!to.value.trim() || !subject.value.trim() || !from.value) return;
-    sending.value = true;
-    composeError.value = '';
+    if (!to.value.trim() || !subject.value.trim() || !from.value) return
+    sending.value = true
+    composeError.value = ""
     try {
       const res = await api.send({
         from: from.value,
-        to: to.value.split(',').map((e) => e.trim()).filter(Boolean),
-        cc: cc.value.split(',').map((e) => e.trim()).filter(Boolean),
-        bcc: bcc.value.split(',').map((e) => e.trim()).filter(Boolean),
+        to: to.value
+          .split(",")
+          .map((e) => e.trim())
+          .filter(Boolean),
+        cc: cc.value
+          .split(",")
+          .map((e) => e.trim())
+          .filter(Boolean),
+        bcc: bcc.value
+          .split(",")
+          .map((e) => e.trim())
+          .filter(Boolean),
         subject: subject.value.trim(),
         text: body.value,
-      });
+      })
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to send');
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || "Failed to send")
       }
       if (draftId.value) {
-        await api.deleteEmail(draftId.value).catch(() => {});
+        await api.deleteEmail(draftId.value).catch(() => {})
       }
-      subject.value = '';
-      body.value = '';
-      route('/sent');
+      subject.value = ""
+      body.value = ""
+      route("/sent")
     } catch (err: any) {
-      composeError.value = err.message || 'Failed to send. Try again.';
-      sending.value = false;
+      composeError.value = err.message || "Failed to send. Try again."
+      sending.value = false
     }
-  };
+  }
 
   const handleSaveDraft = async () => {
-    if (!from.value) return;
-    saving.value = true;
-    composeError.value = '';
+    if (!from.value) return
+    saving.value = true
+    composeError.value = ""
     const payload = {
       from: from.value,
       to: to.value,
@@ -156,22 +172,22 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
       bcc: bcc.value,
       subject: subject.value,
       text: body.value,
-    };
+    }
     try {
       if (draftId.value) {
-        await api.updateDraft(draftId.value, payload);
+        await api.updateDraft(draftId.value, payload)
       } else {
-        const res = await api.createDraft(payload);
-        draftId.value = res.id;
+        const res = await api.createDraft(payload)
+        draftId.value = res.id
       }
-      savedFlash.value = 'Draft saved';
-      setTimeout(() => (savedFlash.value = ''), 2000);
+      savedFlash.value = "Draft saved"
+      setTimeout(() => (savedFlash.value = ""), 2000)
     } catch (err: any) {
-      composeError.value = err.message || 'Failed to save draft.';
+      composeError.value = err.message || "Failed to save draft."
     } finally {
-      saving.value = false;
+      saving.value = false
     }
-  };
+  }
 
   const fromField =
     accounts.value.length > 1 ? (
@@ -183,7 +199,9 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
         class={INPUT}
       >
         {accounts.value.map((a) => (
-          <option value={a.email} key={a.id}>{a.email}</option>
+          <option value={a.email} key={a.id}>
+            {a.email}
+          </option>
         ))}
       </select>
     ) : (
@@ -198,10 +216,9 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
         placeholder="you@yourdomain.com"
         class={INPUT}
       />
-    );
+    )
 
-  const sendDisabled =
-    sending.value || !to.value.trim() || !subject.value.trim() || !from.value;
+  const sendDisabled = sending.value || !to.value.trim() || !subject.value.trim() || !from.value
 
   return (
     <div class="mx-auto max-w-2xl px-6 py-8">
@@ -301,7 +318,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
               onClick={handleSaveDraft}
               disabled={saving.value || !from.value}
             >
-              {saving.value ? 'Saving…' : 'Save draft'}
+              {saving.value ? "Saving…" : "Save draft"}
             </Button>
             {savedFlash.value && (
               <span aria-live="polite" class="text-xs text-sg-muted">
@@ -310,12 +327,12 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
             )}
           </div>
           <Button onClick={handleSend} disabled={sendDisabled}>
-            {sending.value ? 'Sending…' : 'Send'}
+            {sending.value ? "Sending…" : "Send"}
           </Button>
         </div>
       </Card>
     </div>
-  );
+  )
 }
 
-export default ComposePage;
+export default ComposePage

@@ -1,20 +1,14 @@
-import { months } from "./Grid";
-import Month from "./MonthGrid";
-import { AppLink } from "@/components/ui";
+import { months } from "./Grid"
+import Month from "./MonthGrid"
+import { AppLink } from "@/components/ui"
 
-export default function MonthView({
-  year,
-  month,
-}: {
-  year: number;
-  month: string;
-}) {
+export default function MonthView({ year, month }: { year: number; month: string }) {
   if (!months.includes(month)) {
     return (
       <div className="py-20 text-center">
         <h1 className="text-xl text-white/70">Month not found</h1>
       </div>
-    );
+    )
   }
 
   return (
@@ -34,5 +28,5 @@ export default function MonthView({
         </div>
       </div>
     </div>
-  );
+  )
 }

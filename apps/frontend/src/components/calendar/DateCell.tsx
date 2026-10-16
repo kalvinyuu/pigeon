@@ -1,53 +1,41 @@
-import { useSignal } from "@preact/signals";
-import {
-  eventsForDate,
-  addEvent,
-  type EventData,
-} from "@/signals/events";
-import { AppLink } from "@/components/ui";
-import Event from "./EventDisplay";
-import { useClickOutside } from "@/hooks/useClickOutside";
+import { useSignal } from "@preact/signals"
+import { eventsForDate, addEvent, type EventData } from "@/signals/events"
+import { AppLink } from "@/components/ui"
+import Event from "./EventDisplay"
+import { useClickOutside } from "@/hooks/useClickOutside"
 
-const now = new Date();
+const now = new Date()
 const TODAY = {
   year: now.getFullYear(),
   day: now.getDate(),
   month: now.toLocaleString("en-US", { month: "long" }),
-};
+}
 
 const FIELD =
-  "block w-full rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-sm text-white outline-none placeholder:text-white/40 focus:border-sky-400";
+  "block w-full rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-sm text-white outline-none placeholder:text-white/40 focus:border-sky-400"
 
-function Modal({
-  uuid,
-  dist,
-  onClose,
-}: {
-  uuid: string;
-  dist: string;
-  onClose: () => void;
-}) {
-  const emoji = useSignal("");
-  const name = useSignal("");
-  const desc = useSignal("");
+function Modal({ uuid, dist, onClose }: { uuid: string; dist: string; onClose: () => void }) {
+  const emoji = useSignal("")
+  const name = useSignal("")
+  const desc = useSignal("")
 
   function getAltDist() {
-    return dist === "gen" ? "cc" : "gen";
+    return dist === "gen" ? "cc" : "gen"
   }
 
   function handleSubmit() {
-    const altDist = getAltDist();
+    const altDist = getAltDist()
     addEvent({
       emoji: emoji.value,
       name: name.value,
       desc: desc.value,
       destination: `${dist}-${uuid}`,
       altDestination: `${altDist}-${uuid}`,
-    });
-    desc.value = "";
-    emoji.value = "";
-    name.value = "";
-    onClose();
+    })
+    desc.value = ""
+    emoji.value = ""
+    name.value = ""
+    onClose()
   }
 
   return (
@@ -55,7 +43,7 @@ function Modal({
       role="dialog"
       aria-label="Add event"
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
+        if (e.key === "Escape") onClose()
       }}
       className="absolute left-0 top-full z-50 mt-2 w-56 space-y-3 rounded-xl border border-white/15 bg-slate-900/95 p-4 shadow-2xl backdrop-blur-xl"
     >
@@ -109,30 +97,23 @@ function Modal({
         </div>
       </div>
     </div>
-  );
+  )
 }
 
-export default function TableDate({
-  uuid,
-  dist,
-}: {
-  uuid: string;
-  dist: string;
-}) {
-  const showModal = useSignal(false);
-  const modalRef = useSignal<HTMLDivElement | null>(null);
+export default function TableDate({ uuid, dist }: { uuid: string; dist: string }) {
+  const showModal = useSignal(false)
+  const modalRef = useSignal<HTMLDivElement | null>(null)
 
-  useClickOutside(modalRef, () => (showModal.value = false));
+  useClickOutside(modalRef, () => (showModal.value = false))
 
-  const dayNum = uuid.match(/\d+/g)?.[0] ?? "";
-  const parts = uuid.split("-");
-  const day = parseInt(parts[0]);
-  const month = parts[1];
-  const year = parseInt(parts[2]);
-  const dayEvents = eventsForDate(year, month, day).value;
+  const dayNum = uuid.match(/\d+/g)?.[0] ?? ""
+  const parts = uuid.split("-")
+  const day = parseInt(parts[0])
+  const month = parts[1]
+  const year = parseInt(parts[2])
+  const dayEvents = eventsForDate(year, month, day).value
 
-  const isToday =
-    year === TODAY.year && month === TODAY.month && day === TODAY.day;
+  const isToday = year === TODAY.year && month === TODAY.month && day === TODAY.day
 
   return (
     <div id={`${dist}-${uuid}`} className="group relative px-0.5">
@@ -160,19 +141,15 @@ export default function TableDate({
       {showModal.value && (
         <div
           ref={(el) => {
-            modalRef.value = el;
+            modalRef.value = el
           }}
         >
-          <Modal
-            uuid={uuid}
-            onClose={() => (showModal.value = false)}
-            dist={dist}
-          />
+          <Modal uuid={uuid} onClose={() => (showModal.value = false)} dist={dist} />
         </div>
       )}
       {dayEvents.map((event: EventData) => (
         <Event key={event.id} event={event} />
       ))}
     </div>
-  );
+  )
 }

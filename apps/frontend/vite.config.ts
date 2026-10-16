@@ -1,7 +1,7 @@
-import { defineConfig } from "vite";
-import preact from "@preact/preset-vite";
-import tailwindcss from "@tailwindcss/vite";
-import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite"
+import preact from "@preact/preset-vite"
+import tailwindcss from "@tailwindcss/vite"
+import { fileURLToPath } from "node:url"
 
 export default defineConfig(({ command }) => ({
   plugins: [tailwindcss(), preact({ prefreshEnabled: true })],
@@ -28,4 +28,4 @@ export default defineConfig(({ command }) => ({
     command === "serve"
       ? { "import.meta.env.VITE_API_URL": JSON.stringify("http://localhost:3003") }
       : {},
-}));
+}))

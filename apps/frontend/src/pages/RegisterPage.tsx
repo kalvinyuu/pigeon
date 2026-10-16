@@ -1,29 +1,29 @@
-import { useSignal } from '@preact/signals';
-import { route } from 'preact-router';
-import { AppMark } from '@shopg41/ui';
-import { register } from '../stores/auth';
-import { AirmailStripe, AppLink, Button, Field, INPUT } from '../components/ui';
+import { useSignal } from "@preact/signals"
+import { route } from "preact-router"
+import { AppMark } from "@shopg41/ui"
+import { register } from "../stores/auth"
+import { AirmailStripe, AppLink, Button, Field, INPUT } from "../components/ui"
 
 function RegisterPage() {
-  const email = useSignal('');
-  const password = useSignal('');
-  const name = useSignal('');
-  const error = useSignal('');
-  const loading = useSignal(false);
+  const email = useSignal("")
+  const password = useSignal("")
+  const name = useSignal("")
+  const error = useSignal("")
+  const loading = useSignal(false)
 
   const handleSubmit = async (e: Event) => {
-    e.preventDefault();
-    error.value = '';
-    loading.value = true;
+    e.preventDefault()
+    error.value = ""
+    loading.value = true
     try {
-      await register(email.value, password.value, name.value);
-      route('/');
+      await register(email.value, password.value, name.value)
+      route("/")
     } catch {
-      error.value = 'Registration failed. Check the details and try again.';
+      error.value = "Registration failed. Check the details and try again."
     } finally {
-      loading.value = false;
+      loading.value = false
     }
-  };
+  }
 
   return (
     <div class="grid min-h-screen place-items-center bg-sg-canvas px-4">
@@ -77,18 +77,18 @@ function RegisterPage() {
             />
           </Field>
           <Button type="submit" class="w-full" disabled={loading.value}>
-            {loading.value ? 'Creating account…' : 'Create account'}
+            {loading.value ? "Creating account…" : "Create account"}
           </Button>
         </form>
         <p class="mt-5 text-sm text-sg-muted">
-          Already have an account?{' '}
+          Already have an account?{" "}
           <AppLink href="/login" class="text-sg-primary hover:underline">
             Sign in
           </AppLink>
         </p>
       </div>
     </div>
-  );
+  )
 }
 
-export default RegisterPage;
+export default RegisterPage

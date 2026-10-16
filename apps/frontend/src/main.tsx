@@ -1,26 +1,29 @@
-import { render } from 'preact';
-import './app.css';
-import { createBaseHistory, installApiBasePrefix } from '@shopg41/ui';
-import Router, { Route } from 'preact-router';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import HomePage from './pages/HomePage';
-import InboxPage from './pages/InboxPage';
-import EmailPage from './pages/EmailPage';
-import ComposePage from './pages/ComposePage';
-import SettingsPage from './pages/SettingsPage';
-import ChatPage from './pages/ChatPage';
-import FolderPage from './pages/FolderPage';
-import NotesPage from './pages/NotesPage';
-import TodosPage from './pages/TodosPage';
-import SearchPage from './pages/SearchPage';
-import { pluginRoutes } from './plugins/registry';
-import Layout from './components/Layout';
-import { CalendarYearPage, CalendarMonthPage, CalendarDayPage } from './pages/CalendarPage';
-import './calendar.css';
+import { render } from "preact"
+import "./app.css"
+import { createBaseHistory, installApiBasePrefix } from "@shopg41/ui"
+import { installDemoFetch } from "./lib/demo"
+import Router, { Route } from "preact-router"
+import LoginPage from "./pages/LoginPage"
+import RegisterPage from "./pages/RegisterPage"
+import HomePage from "./pages/HomePage"
+import InboxPage from "./pages/InboxPage"
+import EmailPage from "./pages/EmailPage"
+import ComposePage from "./pages/ComposePage"
+import SettingsPage from "./pages/SettingsPage"
+import ChatPage from "./pages/ChatPage"
+import FolderPage from "./pages/FolderPage"
+import NotesPage from "./pages/NotesPage"
+import TodosPage from "./pages/TodosPage"
+import SearchPage from "./pages/SearchPage"
+import { pluginRoutes } from "./plugins/registry"
+import Layout from "./components/Layout"
+import { CalendarYearPage, CalendarMonthPage, CalendarDayPage } from "./pages/CalendarPage"
+import "./calendar.css"
 
-const baseHistory = createBaseHistory();
-installApiBasePrefix();
+const baseHistory = createBaseHistory()
+installApiBasePrefix()
+// Signed-out visitors get a populated demo mailbox (see lib/demo.ts).
+installDemoFetch()
 
 render(
   <Router history={baseHistory}>
@@ -49,5 +52,5 @@ render(
       ))}
     </Route>
   </Router>,
-  document.getElementById('root')!,
-);
+  document.getElementById("root")!,
+)

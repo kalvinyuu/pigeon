@@ -1,27 +1,27 @@
-import { eq, inArray } from "drizzle-orm";
-import { schema } from "@shopg41/db";
-import { db } from "../auth/index.js";
-import { getBinary, putBinary, deleteObjects } from "./storage.js";
+import { eq, inArray } from "drizzle-orm"
+import { schema } from "@shopg41/db"
+import { db } from "../auth/index.js"
+import { getBinary, putBinary, deleteObjects } from "./storage.js"
 
 export interface PendingAttachment {
-  id: string;
-  filename: string;
-  contentType: string | null;
-  size: number | null;
-  cid: string | null;
-  bytes: Uint8Array;
+  id: string
+  filename: string
+  contentType: string | null
+  size: number | null
+  cid: string | null
+  bytes: Uint8Array
 }
 
 export async function loadUploads(ids: string[]): Promise<PendingAttachment[]> {
-  const unique = [...new Set(ids.filter(Boolean))];
-  if (unique.length === 0) return [];
+  const unique = [...new Set(ids.filter(Boolean))]
+  if (unique.length === 0) return []
   const rows = await db
     .select()
     .from(schema.attachments)
-    .where(inArray(schema.attachments.id, unique));
-  const out: PendingAttachment[] = [];
+    .where(inArray(schema.attachments.id, unique))
+  const out: PendingAttachment[] = []
   for (const r of rows) {
-    const bytes = await getBinary(r.r2Key);
+    const bytes = await getBinary(r.r2Key)
     if (bytes) {
       out.push({
         id: r.id,
@@ -30,10 +30,10 @@ export async function loadUploads(ids: string[]): Promise<PendingAttachment[]> {
         size: r.size,
         cid: r.cid,
         bytes,
-      });
+      })
     }
   }
-  return out;
+  return out
 }
 
 export async function attachToEmail(
@@ -43,10 +43,10 @@ export async function attachToEmail(
   files: PendingAttachment[],
 ): Promise<void> {
   for (const f of files) {
-    const attId = crypto.randomUUID();
-    const safeName = f.filename.replace(/[\/\\]/g, "_");
-    const r2Key = `attachments/${accountId}/${emailId}/${attId}_${safeName}`;
-    await putBinary(r2Key, f.bytes, f.contentType || "application/octet-stream");
+    const attId = crypto.randomUUID()
+    const safeName = f.filename.replace(/[\/\\]/g, "_")
+    const r2Key = `attachments/${accountId}/${emailId}/${attId}_${safeName}`
+    await putBinary(r2Key, f.bytes, f.contentType || "application/octet-stream")
     await db.insert(schema.attachments).values({
       id: attId,
       emailId,
@@ -56,26 +56,23 @@ export async function attachToEmail(
       r2Key,
       cid: f.cid,
       tenantId,
-    });
+    })
   }
 }
 
 export async function cleanupUploads(ids: string[]): Promise<void> {
-  const unique = [...new Set(ids.filter(Boolean))];
-  if (unique.length === 0) return;
+  const unique = [...new Set(ids.filter(Boolean))]
+  if (unique.length === 0) return
   const rows = await db
     .select({ r2Key: schema.attachments.r2Key })
     .from(schema.attachments)
-    .where(inArray(schema.attachments.id, unique));
-  await db.delete(schema.attachments).where(inArray(schema.attachments.id, unique));
-  await deleteObjects(rows.map((r) => r.r2Key));
+    .where(inArray(schema.attachments.id, unique))
+  await db.delete(schema.attachments).where(inArray(schema.attachments.id, unique))
+  await deleteObjects(rows.map((r) => r.r2Key))
 }
 
 export async function repointUploads(emailId: string, ids: string[]): Promise<void> {
-  const unique = [...new Set(ids.filter(Boolean))];
-  if (unique.length === 0) return;
-  await db
-    .update(schema.attachments)
-    .set({ emailId })
-    .where(inArray(schema.attachments.id, unique));
+  const unique = [...new Set(ids.filter(Boolean))]
+  if (unique.length === 0) return
+  await db.update(schema.attachments).set({ emailId }).where(inArray(schema.attachments.id, unique))
 }

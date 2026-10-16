@@ -38,17 +38,17 @@ Browser (Preact + Signals)          Incoming Email
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| **Frontend** | Preact 10 + `@preact/signals` for reactive state, `@tanstack/query-core` for server state |
-| **Routing** | `preact-router` (no React compat layer) |
-| **Auth** | `better-auth` (email/password, cookie sessions) on server, vanilla client on frontend |
-| **API** | Hono running on Cloudflare Workers |
-| **Database** | PostgreSQL via `pg` (node-postgres) with Drizzle ORM |
-| **Email in** | Cloudflare Email Routing Worker + `postal-mime` |
-| **Email out** | AWS SESv2 |
-| **Storage** | Cloudflare R2 (raw email .eml files) |
-| **Package mgr** | Bun workspaces + Turborepo |
+| Layer           | Technology                                                                                |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| **Frontend**    | Preact 10 + `@preact/signals` for reactive state, `@tanstack/query-core` for server state |
+| **Routing**     | `preact-router` (no React compat layer)                                                   |
+| **Auth**        | `better-auth` (email/password, cookie sessions) on server, vanilla client on frontend     |
+| **API**         | Hono running on Cloudflare Workers                                                        |
+| **Database**    | PostgreSQL via `pg` (node-postgres) with Drizzle ORM                                      |
+| **Email in**    | Cloudflare Email Routing Worker + `postal-mime`                                           |
+| **Email out**   | AWS SESv2                                                                                 |
+| **Storage**     | Cloudflare R2 (raw email .eml files)                                                      |
+| **Package mgr** | Bun workspaces + Turborepo                                                                |
 
 ## Prerequisites
 
@@ -108,12 +108,14 @@ Use the automated deploy script:
 ```
 
 It prompts for:
+
 - Cloudflare Account ID & Zone ID
 - Your email domain
 - Postgres `DATABASE_URL`
 - AWS SES credentials (optional)
 
 Then it:
+
 1. Creates an R2 bucket (`pigeon-storage`)
 2. Sets wrangler secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `AWS_*`)
 3. Deploys the API worker
@@ -122,6 +124,7 @@ Then it:
 6. Creates a catch-all route `*@yourdomain.com` → email worker
 
 After deploy:
+
 1. **Run `schema.sql`** against your production Postgres
 2. Open the deployed frontend and register
 3. Add your domain email in **Settings**
@@ -178,43 +181,48 @@ pigeon/
 ## API Endpoints
 
 ### Auth (better-auth)
-| Method | Path | Description |
-|---|---|---|
-| POST | `/api/auth/sign-up/email` | Register |
-| POST | `/api/auth/sign-in/email` | Sign in |
-| POST | `/api/auth/sign-out` | Sign out |
-| GET | `/api/auth/get-session` | Current session |
+
+| Method | Path                      | Description     |
+| ------ | ------------------------- | --------------- |
+| POST   | `/api/auth/sign-up/email` | Register        |
+| POST   | `/api/auth/sign-in/email` | Sign in         |
+| POST   | `/api/auth/sign-out`      | Sign out        |
+| GET    | `/api/auth/get-session`   | Current session |
 
 ### Emails
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/emails` | List emails (`?folderId=`, `?limit=`, `?offset=`) |
-| GET | `/api/emails/:id` | Email detail + body from R2 |
-| POST | `/api/emails/send` | Send via SES |
-| PATCH | `/api/emails/:id` | Mark read (`{ isRead: true }`) |
-| DELETE | `/api/emails/:id` | Delete |
+
+| Method | Path               | Description                                       |
+| ------ | ------------------ | ------------------------------------------------- |
+| GET    | `/api/emails`      | List emails (`?folderId=`, `?limit=`, `?offset=`) |
+| GET    | `/api/emails/:id`  | Email detail + body from R2                       |
+| POST   | `/api/emails/send` | Send via SES                                      |
+| PATCH  | `/api/emails/:id`  | Mark read (`{ isRead: true }`)                    |
+| DELETE | `/api/emails/:id`  | Delete                                            |
 
 ### Email Accounts
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/accounts` | List custom domain accounts |
-| POST | `/api/accounts` | Add account (`{ email, domain }`) |
-| DELETE | `/api/accounts/:id` | Remove account |
+
+| Method | Path                | Description                       |
+| ------ | ------------------- | --------------------------------- |
+| GET    | `/api/accounts`     | List custom domain accounts       |
+| POST   | `/api/accounts`     | Add account (`{ email, domain }`) |
+| DELETE | `/api/accounts/:id` | Remove account                    |
 
 ### Chat
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/chat/channels` | List channels |
-| POST | `/api/chat/channels` | Create channel |
-| GET | `/api/chat/channels/:id/messages` | List messages |
-| POST | `/api/chat/channels/:id/messages` | Send message |
+
+| Method | Path                              | Description    |
+| ------ | --------------------------------- | -------------- |
+| GET    | `/api/chat/channels`              | List channels  |
+| POST   | `/api/chat/channels`              | Create channel |
+| GET    | `/api/chat/channels/:id/messages` | List messages  |
+| POST   | `/api/chat/channels/:id/messages` | Send message   |
 
 ### Other
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/folders` | List folders (`?accountId=`) |
-| GET | `/api/search` | Full-text search (Postgres tsvector + trigram, auth-scoped) |
-| GET | `/health` | Health check |
+
+| Method | Path           | Description                                                 |
+| ------ | -------------- | ----------------------------------------------------------- |
+| GET    | `/api/folders` | List folders (`?accountId=`)                                |
+| GET    | `/api/search`  | Full-text search (Postgres tsvector + trigram, auth-scoped) |
+| GET    | `/health`      | Health check                                                |
 
 ## How Email Routing Works
 
@@ -229,17 +237,17 @@ pigeon/
 
 ## Database Tables
 
-| Table | Purpose |
-|---|---|
-| `user` | better-auth user accounts |
-| `session` | Auth sessions (cookies) |
-| `account` | OAuth/credential accounts |
-| `verification` | Email verification tokens |
-| `email_accounts` | Custom domain email mappings |
-| `folders` | Inbox, Sent, Drafts, Trash, Junk |
-| `emails` | Email metadata (body in R2) |
-| `attachments` | Email attachments (R2) |
-| `sent_emails` | Outbound email log |
-| `chat_channels` | Chat channels |
-| `chat_messages` | Chat messages |
-| `chat_last_read` | Chat read state |
+| Table            | Purpose                          |
+| ---------------- | -------------------------------- |
+| `user`           | better-auth user accounts        |
+| `session`        | Auth sessions (cookies)          |
+| `account`        | OAuth/credential accounts        |
+| `verification`   | Email verification tokens        |
+| `email_accounts` | Custom domain email mappings     |
+| `folders`        | Inbox, Sent, Drafts, Trash, Junk |
+| `emails`         | Email metadata (body in R2)      |
+| `attachments`    | Email attachments (R2)           |
+| `sent_emails`    | Outbound email log               |
+| `chat_channels`  | Chat channels                    |
+| `chat_messages`  | Chat messages                    |
+| `chat_last_read` | Chat read state                  |

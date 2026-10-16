@@ -55,3 +55,38 @@
     #ffffff 18px 24px
   );
 }
+
+/* Shared click feedback: keyboard focus always visible, press sinks 1px,
+   disabled never looks clickable. Base layer so utilities still win. */
+@layer base {
+  button:not(:disabled),
+  a,
+  input,
+  select,
+  textarea {
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.08s ease,
+      box-shadow 0.15s ease;
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--sg-focus-ring);
+  }
+  button:not(:disabled):active {
+    transform: translateY(1px);
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

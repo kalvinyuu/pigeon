@@ -1,25 +1,41 @@
-import { Hono } from "hono";
-import { eq, and, desc, asc, inArray } from "drizzle-orm";
-import { schema } from "@shopg41/db";
-import { db } from "../auth/index.js";
-import { getUserId, getTenantId, tenantFilter } from "../lib/auth.js";
-import { getObject, putObject, putBody, putBinary, deleteObjects, getObjectStream, bodyKey } from "../lib/storage.js";
-import { sendEmail, sendRawEmail } from "../lib/ses.js";
-import { resolveLocalAccounts, deliverLocally } from "../lib/deliver.js";
-import { loadUploads, attachToEmail, cleanupUploads, repointUploads } from "../lib/attachments.js";
-import { buildMimeMessage } from "../lib/mime.js";
-import { captureContactFromEmail } from "../lib/contacts.js";
+import { Hono } from "hono"
+import { eq, and, desc, asc, inArray } from "drizzle-orm"
+import { schema } from "@shopg41/db"
+import { db } from "../auth/index.js"
+import { getUserId, getTenantId, tenantFilter } from "../lib/auth.js"
+import {
+  getObject,
+  putObject,
+  putBody,
+  putBinary,
+  deleteObjects,
+  getObjectStream,
+  bodyKey,
+} from "../lib/storage.js"
+import { sendEmail, sendRawEmail } from "../lib/ses.js"
+import { resolveLocalAccounts, deliverLocally } from "../lib/deliver.js"
+import { loadUploads, attachToEmail, cleanupUploads, repointUploads } from "../lib/attachments.js"
+import { buildMimeMessage } from "../lib/mime.js"
+import { captureContactFromEmail } from "../lib/contacts.js"
 
-const emails = new Hono();
+const emails = new Hono()
 
 function makePreview(text: string): string {
-  return (text || "").substring(0, 200).replace(/\s+/g, " ").trim();
+  return (text || "").substring(0, 200).replace(/\s+/g, " ").trim()
 }
 
-function computeThreadId(accountId: string, fromAddr: string, toAddr: string, subject: string): string {
-  const normSubject = (subject || "").replace(/^(re|fwd?):\s*/i, "").trim().toLowerCase();
-  const participants = [fromAddr.toLowerCase(), toAddr.toLowerCase()].sort().join("|");
-  return `${accountId}:${normSubject}:${participants}`;
+function computeThreadId(
+  accountId: string,
+  fromAddr: string,
+  toAddr: string,
+  subject: string,
+): string {
+  const normSubject = (subject || "")
+    .replace(/^(re|fwd?):\s*/i, "")
+    .trim()
+    .toLowerCase()
+  const participants = [fromAddr.toLowerCase(), toAddr.toLowerCase()].sort().join("|")
+  return `${accountId}:${normSubject}:${participants}`
 }
 
 async function getOwnedEmail(emailId: string, userId: string, tenantId: number | null) {
@@ -34,8 +50,8 @@ async function getOwnedEmail(emailId: string, userId: string, tenantId: number |
         tenantFilter(schema.emails.tenantId, tenantId),
       ),
     )
-    .limit(1);
-  return rows[0]?.emails ?? null;
+    .limit(1)
+  return rows[0]?.emails ?? null
 }
 
 async function getAccountByEmail(email: string, userId: string, tenantId: number | null) {
@@ -49,8 +65,8 @@ async function getAccountByEmail(email: string, userId: string, tenantId: number
         tenantFilter(schema.emailAccounts.tenantId, tenantId),
       ),
     )
-    .limit(1);
-  return rows[0] ?? null;
+    .limit(1)
+  return rows[0] ?? null
 }
 
 async function getFirstAccount(userId: string, tenantId: number | null) {
@@ -64,34 +80,32 @@ async function getFirstAccount(userId: string, tenantId: number | null) {
       ),
     )
     .orderBy(asc(schema.emailAccounts.createdAt))
-    .limit(1);
-  return rows[0] ?? null;
+    .limit(1)
+  return rows[0] ?? null
 }
 
 async function getFolderByName(accountId: string, name: string) {
   const rows = await db
     .select()
     .from(schema.folders)
-    .where(
-      and(eq(schema.folders.accountId, accountId), eq(schema.folders.name, name)),
-    )
-    .limit(1);
-  return rows[0] ?? null;
+    .where(and(eq(schema.folders.accountId, accountId), eq(schema.folders.name, name)))
+    .limit(1)
+  return rows[0] ?? null
 }
 
 emails.get("/", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
 
-  const folderId = c.req.query("folderId");
-  const limit = Math.min(parseInt(c.req.query("limit") || "50"), 100);
-  const offset = parseInt(c.req.query("offset") || "0");
+  const folderId = c.req.query("folderId")
+  const limit = Math.min(parseInt(c.req.query("limit") || "50"), 100)
+  const offset = parseInt(c.req.query("offset") || "0")
 
   const baseConditions = [
     eq(schema.emailAccounts.userId, userId),
     tenantFilter(schema.emails.tenantId, tenantId),
-  ];
+  ]
 
   const rows = await db
     .select({ emails: schema.emails })
@@ -100,82 +114,77 @@ emails.get("/", async (c) => {
     .where(and(...baseConditions, ...(folderId ? [eq(schema.emails.folderId, folderId)] : [])))
     .orderBy(desc(schema.emails.receivedAt))
     .limit(limit)
-    .offset(offset);
+    .offset(offset)
 
-  return c.json({ emails: rows.map((r) => r.emails), limit, offset });
-});
+  return c.json({ emails: rows.map((r) => r.emails), limit, offset })
+})
 
 emails.get("/:id", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
-  const id = c.req.param("id");
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
+  const id = c.req.param("id")
 
-  const email = await getOwnedEmail(id, userId, tenantId);
-  if (!email) return c.json({ error: "Email not found" }, 404);
+  const email = await getOwnedEmail(id, userId, tenantId)
+  if (!email) return c.json({ error: "Email not found" }, 404)
 
-  const body = await getObject(bodyKey(email.r2Key));
+  const body = await getObject(bodyKey(email.r2Key))
 
   const attRows = await db
     .select()
     .from(schema.attachments)
-    .where(eq(schema.attachments.emailId, id));
+    .where(eq(schema.attachments.emailId, id))
 
-  return c.json({ email, text: body?.text ?? "", html: body?.html ?? "", attachments: attRows });
-});
+  return c.json({ email, text: body?.text ?? "", html: body?.html ?? "", attachments: attRows })
+})
 
 emails.get("/:id/attachments/:attachmentId", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
-  const emailId = c.req.param("id");
-  const attachmentId = c.req.param("attachmentId");
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
+  const emailId = c.req.param("id")
+  const attachmentId = c.req.param("attachmentId")
 
-  const email = await getOwnedEmail(emailId, userId, tenantId);
-  if (!email) return c.json({ error: "Email not found" }, 404);
+  const email = await getOwnedEmail(emailId, userId, tenantId)
+  if (!email) return c.json({ error: "Email not found" }, 404)
 
   const rows = await db
     .select()
     .from(schema.attachments)
-    .where(
-      and(
-        eq(schema.attachments.id, attachmentId),
-        eq(schema.attachments.emailId, emailId),
-      ),
-    )
-    .limit(1);
-  if (rows.length === 0) return c.json({ error: "Attachment not found" }, 404);
+    .where(and(eq(schema.attachments.id, attachmentId), eq(schema.attachments.emailId, emailId)))
+    .limit(1)
+  if (rows.length === 0) return c.json({ error: "Attachment not found" }, 404)
 
-  const att = rows[0];
-  const obj = await getObjectStream(att.r2Key);
-  if (!obj) return c.json({ error: "Attachment body not found" }, 404);
+  const att = rows[0]
+  const obj = await getObjectStream(att.r2Key)
+  if (!obj) return c.json({ error: "Attachment body not found" }, 404)
 
-  const inline = c.req.query("inline") === "1";
-  const encoded = encodeURIComponent(att.filename || "attachment");
+  const inline = c.req.query("inline") === "1"
+  const encoded = encodeURIComponent(att.filename || "attachment")
   return new Response(obj.body, {
     headers: {
       "Content-Type": att.contentType || "application/octet-stream",
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encoded}`,
       ...(att.size ? { "Content-Length": String(att.size) } : {}),
     },
-  });
-});
+  })
+})
 
 emails.post("/attachments", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
 
-  const body = await c.req.parseBody();
-  const file = body["file"];
-  if (!(file instanceof File)) return c.json({ error: "file is required" }, 400);
-  if (file.size === 0) return c.json({ error: "file is empty" }, 400);
+  const body = await c.req.parseBody()
+  const file = body["file"]
+  if (!(file instanceof File)) return c.json({ error: "file is required" }, 400)
+  if (file.size === 0) return c.json({ error: "file is empty" }, 400)
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const filename = (file.name || "attachment").replace(/[\/\\]/g, "_");
-  const id = crypto.randomUUID();
-  const r2Key = `uploads/${tenantId ?? "none"}/${id}_${filename}`;
-  await putBinary(r2Key, bytes, file.type || "application/octet-stream");
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const filename = (file.name || "attachment").replace(/[\/\\]/g, "_")
+  const id = crypto.randomUUID()
+  const r2Key = `uploads/${tenantId ?? "none"}/${id}_${filename}`
+  await putBinary(r2Key, bytes, file.type || "application/octet-stream")
 
   await db.insert(schema.attachments).values({
     id,
@@ -185,7 +194,7 @@ emails.post("/attachments", async (c) => {
     size: bytes.byteLength,
     r2Key,
     tenantId,
-  });
+  })
 
   return c.json({
     success: true,
@@ -196,41 +205,41 @@ emails.post("/attachments", async (c) => {
       size: bytes.byteLength,
       cid: null,
     },
-  });
-});
+  })
+})
 
 emails.delete("/attachments/:id", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
-  const id = c.req.param("id");
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
+  const id = c.req.param("id")
 
   const rows = await db
     .select()
     .from(schema.attachments)
     .where(and(eq(schema.attachments.id, id), tenantFilter(schema.attachments.tenantId, tenantId)))
-    .limit(1);
-  if (rows.length === 0) return c.json({ error: "Not found" }, 404);
+    .limit(1)
+  if (rows.length === 0) return c.json({ error: "Not found" }, 404)
 
-  await db.delete(schema.attachments).where(eq(schema.attachments.id, id));
-  await deleteObjects([rows[0].r2Key]);
-  return c.json({ success: true });
-});
+  await db.delete(schema.attachments).where(eq(schema.attachments.id, id))
+  await deleteObjects([rows[0].r2Key])
+  return c.json({ success: true })
+})
 
 emails.post("/drafts", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
 
-  const { from, to, cc, bcc, subject, text, html, attachments } = await c.req.json();
+  const { from, to, cc, bcc, subject, text, html, attachments } = await c.req.json()
   const account = from
     ? await getAccountByEmail(from, userId, tenantId)
-    : await getFirstAccount(userId, tenantId);
-  if (!account) return c.json({ error: "No email account found." }, 400);
+    : await getFirstAccount(userId, tenantId)
+  if (!account) return c.json({ error: "No email account found." }, 400)
 
-  let draftsFolder = await getFolderByName(account.id, "Drafts");
+  let draftsFolder = await getFolderByName(account.id, "Drafts")
   if (!draftsFolder) {
-    const draftId = crypto.randomUUID();
+    const draftId = crypto.randomUUID()
     await db.insert(schema.folders).values({
       id: draftId,
       accountId: account.id,
@@ -238,14 +247,14 @@ emails.post("/drafts", async (c) => {
       syncUid: 3,
       uidValidity: Date.now(),
       tenantId,
-    });
-    draftsFolder = { id: draftId, name: "Drafts" } as any;
+    })
+    draftsFolder = { id: draftId, name: "Drafts" } as any
   }
 
-  const id = crypto.randomUUID();
-  const r2Key = `drafts/${account.id}/${id}.eml`;
-  await putObject(r2Key, text || "", html || "");
-  await putBody(r2Key, text || "", html || "");
+  const id = crypto.randomUUID()
+  const r2Key = `drafts/${account.id}/${id}.eml`
+  await putObject(r2Key, text || "", html || "")
+  await putBody(r2Key, text || "", html || "")
 
   await db.insert(schema.emails).values({
     id,
@@ -265,25 +274,25 @@ emails.post("/drafts", async (c) => {
     isDeleted: false,
     isDraft: true,
     tenantId,
-  });
+  })
 
-  if (attachments?.length) await repointUploads(id, attachments);
+  if (attachments?.length) await repointUploads(id, attachments)
 
-  return c.json({ success: true, id });
-});
+  return c.json({ success: true, id })
+})
 
 emails.put("/drafts/:id", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
-  const id = c.req.param("id");
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
+  const id = c.req.param("id")
 
-  const { from, to, cc, bcc, subject, text, html, attachments } = await c.req.json();
+  const { from, to, cc, bcc, subject, text, html, attachments } = await c.req.json()
 
-  const email = await getOwnedEmail(id, userId, tenantId);
-  if (!email || !email.isDraft) return c.json({ error: "Draft not found" }, 404);
+  const email = await getOwnedEmail(id, userId, tenantId)
+  if (!email || !email.isDraft) return c.json({ error: "Draft not found" }, 404)
 
-  await putBody(email.r2Key, text || "", html || "");
+  await putBody(email.r2Key, text || "", html || "")
 
   await db
     .update(schema.emails)
@@ -297,62 +306,73 @@ emails.put("/drafts/:id", async (c) => {
       bodyText: text || "",
       size: (text || "").length,
     })
-    .where(eq(schema.emails.id, id));
+    .where(eq(schema.emails.id, id))
 
   if (Array.isArray(attachments)) {
-    const keep = attachments as string[];
+    const keep = attachments as string[]
     const current = await db
       .select({ id: schema.attachments.id })
       .from(schema.attachments)
-      .where(eq(schema.attachments.emailId, id));
-    const remove = current.filter((r) => !keep.includes(r.id));
+      .where(eq(schema.attachments.emailId, id))
+    const remove = current.filter((r) => !keep.includes(r.id))
     if (remove.length) {
       const rmRows = await db
         .select({ r2Key: schema.attachments.r2Key })
         .from(schema.attachments)
-        .where(inArray(schema.attachments.id, remove.map((r) => r.id)));
-      await db.delete(schema.attachments).where(inArray(schema.attachments.id, remove.map((r) => r.id)));
-      await deleteObjects(rmRows.map((r) => r.r2Key));
+        .where(
+          inArray(
+            schema.attachments.id,
+            remove.map((r) => r.id),
+          ),
+        )
+      await db.delete(schema.attachments).where(
+        inArray(
+          schema.attachments.id,
+          remove.map((r) => r.id),
+        ),
+      )
+      await deleteObjects(rmRows.map((r) => r.r2Key))
     }
-    await repointUploads(id, keep);
+    await repointUploads(id, keep)
   }
 
-  return c.json({ success: true });
-});
+  return c.json({ success: true })
+})
 
 emails.post("/send", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
 
-  const { from, to, cc, bcc, subject, text, html, replyTo, inReplyTo, threadId, attachments } = await c.req.json();
+  const { from, to, cc, bcc, subject, text, html, replyTo, inReplyTo, threadId, attachments } =
+    await c.req.json()
 
   if (!from || !to?.length || !subject) {
-    return c.json({ error: "from, to, and subject are required" }, 400);
+    return c.json({ error: "from, to, and subject are required" }, 400)
   }
 
-  const account = await getAccountByEmail(from, userId, tenantId);
+  const account = await getAccountByEmail(from, userId, tenantId)
   if (!account) {
-    return c.json({ error: "from must be one of your verified email accounts" }, 400);
+    return c.json({ error: "from must be one of your verified email accounts" }, 400)
   }
 
-  const toArray = Array.isArray(to) ? to : [to];
-  const ccArray = cc?.length ? (Array.isArray(cc) ? cc : [cc]) : [];
-  const bccArray = bcc?.length ? (Array.isArray(bcc) ? bcc : [bcc]) : [];
+  const toArray = Array.isArray(to) ? to : [to]
+  const ccArray = cc?.length ? (Array.isArray(cc) ? cc : [cc]) : []
+  const bccArray = bcc?.length ? (Array.isArray(bcc) ? bcc : [bcc]) : []
 
-  const files = await loadUploads(attachments);
+  const files = await loadUploads(attachments)
 
-  const local = await resolveLocalAccounts([...toArray, ...ccArray, ...bccArray]);
-  const isLocal = (a: string) => local.has(a.trim().toLowerCase());
-  const externalTo = toArray.filter((a) => !isLocal(a));
-  const externalCc = ccArray.filter((a) => !isLocal(a));
-  const externalBcc = bccArray.filter((a) => !isLocal(a));
+  const local = await resolveLocalAccounts([...toArray, ...ccArray, ...bccArray])
+  const isLocal = (a: string) => local.has(a.trim().toLowerCase())
+  const externalTo = toArray.filter((a) => !isLocal(a))
+  const externalCc = ccArray.filter((a) => !isLocal(a))
+  const externalBcc = bccArray.filter((a) => !isLocal(a))
 
-  let messageId: string | null = null;
+  let messageId: string | null = null
   if (externalTo.length || externalCc.length || externalBcc.length) {
     try {
       for (const addr of [...externalTo, ...externalCc, ...externalBcc]) {
-        await captureContactFromEmail(addr, "", tenantId);
+        await captureContactFromEmail(addr, "", tenantId)
       }
       if (files.length) {
         const raw = buildMimeMessage({
@@ -370,7 +390,7 @@ emails.post("/send", async (c) => {
             bytes: f.bytes,
             cid: f.cid,
           })),
-        });
+        })
         messageId = await sendRawEmail({
           from,
           to: externalTo,
@@ -378,7 +398,7 @@ emails.post("/send", async (c) => {
           ...(externalBcc.length ? { bcc: externalBcc } : {}),
           replyTo,
           raw,
-        });
+        })
       } else {
         messageId = await sendEmail({
           from,
@@ -389,10 +409,10 @@ emails.post("/send", async (c) => {
           subject,
           text: text || undefined,
           html: html || undefined,
-        });
+        })
       }
     } catch (e: any) {
-      return c.json({ error: e.message }, 500);
+      return c.json({ error: e.message }, 500)
     }
   }
 
@@ -406,16 +426,16 @@ emails.post("/send", async (c) => {
     html,
     inReplyTo: inReplyTo || null,
     attachments: files,
-  });
+  })
 
-  const id = crypto.randomUUID();
-  const r2Key = `sent/${account.id}/${id}.eml`;
-  await putObject(r2Key, text || "", html || "");
-  await putBody(r2Key, text || "", html || "");
+  const id = crypto.randomUUID()
+  const r2Key = `sent/${account.id}/${id}.eml`
+  await putObject(r2Key, text || "", html || "")
+  await putBody(r2Key, text || "", html || "")
 
-  let sentFolder = await getFolderByName(account.id, "Sent");
+  let sentFolder = await getFolderByName(account.id, "Sent")
   if (!sentFolder) {
-    const sId = crypto.randomUUID();
+    const sId = crypto.randomUUID()
     await db.insert(schema.folders).values({
       id: sId,
       accountId: account.id,
@@ -423,12 +443,12 @@ emails.post("/send", async (c) => {
       syncUid: 2,
       uidValidity: Date.now(),
       tenantId,
-    });
-    sentFolder = { id: sId, name: "Sent" } as any;
+    })
+    sentFolder = { id: sId, name: "Sent" } as any
   }
 
-  const toAddresses = toArray.join(", ");
-  const computedThreadId = threadId || computeThreadId(account.id, from, toArray[0], subject);
+  const toAddresses = toArray.join(", ")
+  const computedThreadId = threadId || computeThreadId(account.id, from, toArray[0], subject)
 
   await db.insert(schema.emails).values({
     id,
@@ -451,7 +471,7 @@ emails.post("/send", async (c) => {
     inReplyTo: inReplyTo || null,
     threadId: computedThreadId,
     tenantId,
-  });
+  })
 
   await db.insert(schema.sentEmails).values({
     id: crypto.randomUUID(),
@@ -469,59 +489,59 @@ emails.post("/send", async (c) => {
     threadId: computedThreadId,
     status: "sent",
     tenantId,
-  });
+  })
 
   if (files.length) {
-    await attachToEmail(id, account.id, tenantId, files);
-    await cleanupUploads(attachments);
+    await attachToEmail(id, account.id, tenantId, files)
+    await cleanupUploads(attachments)
   }
 
-  return c.json({ success: true, messageId, emailId: id });
-});
+  return c.json({ success: true, messageId, emailId: id })
+})
 
 emails.patch("/:id", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
-  const id = c.req.param("id");
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
+  const id = c.req.param("id")
 
-  const email = await getOwnedEmail(id, userId, tenantId);
-  if (!email) return c.json({ error: "Email not found" }, 404);
+  const email = await getOwnedEmail(id, userId, tenantId)
+  if (!email) return c.json({ error: "Email not found" }, 404)
 
-  const { isRead, isStarred, isDeleted, folderId } = await c.req.json();
+  const { isRead, isStarred, isDeleted, folderId } = await c.req.json()
 
-  const updates: Record<string, any> = {};
-  if (typeof isRead === "boolean") updates.isRead = isRead;
-  if (typeof isStarred === "boolean") updates.isStarred = isStarred;
-  if (typeof isDeleted === "boolean") updates.isDeleted = isDeleted;
-  if (typeof folderId === "string") updates.folderId = folderId;
+  const updates: Record<string, any> = {}
+  if (typeof isRead === "boolean") updates.isRead = isRead
+  if (typeof isStarred === "boolean") updates.isStarred = isStarred
+  if (typeof isDeleted === "boolean") updates.isDeleted = isDeleted
+  if (typeof folderId === "string") updates.folderId = folderId
 
   if (Object.keys(updates).length > 0) {
-    await db.update(schema.emails).set(updates).where(eq(schema.emails.id, id));
+    await db.update(schema.emails).set(updates).where(eq(schema.emails.id, id))
   }
 
-  return c.json({ success: true });
-});
+  return c.json({ success: true })
+})
 
 emails.delete("/:id", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const tenantId = getTenantId(c);
-  const id = c.req.param("id");
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
+  const id = c.req.param("id")
 
-  const email = await getOwnedEmail(id, userId, tenantId);
-  if (!email) return c.json({ error: "Email not found" }, 404);
+  const email = await getOwnedEmail(id, userId, tenantId)
+  if (!email) return c.json({ error: "Email not found" }, 404)
 
   const attRows = await db
     .select({ r2Key: schema.attachments.r2Key })
     .from(schema.attachments)
-    .where(eq(schema.attachments.emailId, id));
+    .where(eq(schema.attachments.emailId, id))
 
-  const keys = [email.r2Key, bodyKey(email.r2Key), ...attRows.map((r) => r.r2Key)].filter(Boolean);
-  await deleteObjects(keys);
+  const keys = [email.r2Key, bodyKey(email.r2Key), ...attRows.map((r) => r.r2Key)].filter(Boolean)
+  await deleteObjects(keys)
 
-  await db.delete(schema.emails).where(eq(schema.emails.id, id));
-  return c.json({ success: true });
-});
+  await db.delete(schema.emails).where(eq(schema.emails.id, id))
+  return c.json({ success: true })
+})
 
-export default emails;
+export default emails

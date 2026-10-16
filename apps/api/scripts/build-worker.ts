@@ -1,8 +1,8 @@
-import { build, type Plugin } from "esbuild";
-import { resolve } from "node:path";
+import { build, type Plugin } from "esbuild"
+import { resolve } from "node:path"
 
-const dir = import.meta.dir;
-const outfile = resolve(dir, "../dist-cf/worker.js");
+const dir = import.meta.dir
+const outfile = resolve(dir, "../dist-cf/worker.js")
 
 const plugins: Plugin[] = [
   {
@@ -10,10 +10,10 @@ const plugins: Plugin[] = [
     setup(b) {
       b.onResolve({ filter: /^@shopg41\/db$/ }, () => ({
         path: resolve(dir, "../src/db-neon.ts"),
-      }));
+      }))
     },
   },
-];
+]
 
 await build({
   entryPoints: [resolve(dir, "../worker.ts")],
@@ -28,6 +28,6 @@ await build({
     "@smithy/node-http-handler": resolve(dir, "../src/lib/smithy-node-http-handler-shim.ts"),
   },
   logLevel: "info",
-});
+})
 
-console.log("[build-api] wrote", outfile);
+console.log("[build-api] wrote", outfile)

@@ -1,7 +1,7 @@
-import FolderPage from './FolderPage';
+import FolderPage from "./FolderPage"
 
 function InboxPage() {
-  return <FolderPage folder="Inbox" />;
+  return <FolderPage folder="Inbox" />
 }
 
-export default InboxPage;
+export default InboxPage

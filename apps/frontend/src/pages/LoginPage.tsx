@@ -1,28 +1,28 @@
-import { useSignal } from '@preact/signals';
-import { route } from 'preact-router';
-import { AppMark } from '@shopg41/ui';
-import { login } from '../stores/auth';
-import { AirmailStripe, AppLink, Button, Field, INPUT } from '../components/ui';
+import { useSignal } from "@preact/signals"
+import { route } from "preact-router"
+import { AppMark } from "@shopg41/ui"
+import { login } from "../stores/auth"
+import { AirmailStripe, AppLink, Button, Field, INPUT } from "../components/ui"
 
 function LoginPage() {
-  const email = useSignal('');
-  const password = useSignal('');
-  const error = useSignal('');
-  const loading = useSignal(false);
+  const email = useSignal("")
+  const password = useSignal("")
+  const error = useSignal("")
+  const loading = useSignal(false)
 
   const handleSubmit = async (e: Event) => {
-    e.preventDefault();
-    error.value = '';
-    loading.value = true;
+    e.preventDefault()
+    error.value = ""
+    loading.value = true
     try {
-      await login(email.value, password.value);
-      route('/');
+      await login(email.value, password.value)
+      route("/")
     } catch {
-      error.value = 'That email and password don’t match. Try again.';
+      error.value = "That email and password don’t match. Try again."
     } finally {
-      loading.value = false;
+      loading.value = false
     }
-  };
+  }
 
   return (
     <div class="grid min-h-screen place-items-center bg-sg-canvas px-4">
@@ -63,18 +63,18 @@ function LoginPage() {
             />
           </Field>
           <Button type="submit" class="w-full" disabled={loading.value}>
-            {loading.value ? 'Signing in…' : 'Sign in'}
+            {loading.value ? "Signing in…" : "Sign in"}
           </Button>
         </form>
         <p class="mt-5 text-sm text-sg-muted">
-          Don’t have an account?{' '}
+          Don’t have an account?{" "}
           <AppLink href="/register" class="text-sg-primary hover:underline">
             Create one
           </AppLink>
         </p>
       </div>
     </div>
-  );
+  )
 }
 
-export default LoginPage;
+export default LoginPage

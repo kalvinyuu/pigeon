@@ -9,22 +9,22 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@shopg41/ui": "workspace:*",
-    "@shopg41/plugins": "workspace:*",
-    "@shopg41/plugin-hello": "workspace:*",
-    "@shopg41/plugin-agent": "workspace:*",
-    "preact": "^10.24.3",
-    "@preact/signals": "^2.0.1",
+    "@better-auth/stripe": "^1.6.25",
     "@fontsource-variable/fraunces": "^5.3.0",
-    "preact-router": "^4.1.2",
+    "@preact/signals": "^2.0.1",
+    "@shopg41/plugin-agent": "workspace:*",
+    "@shopg41/plugin-hello": "workspace:*",
+    "@shopg41/plugins": "workspace:*",
+    "@shopg41/ui": "workspace:*",
     "better-auth": "^1.0.14",
-    "@better-auth/stripe": "^1.6.25"
+    "preact": "^10.24.3",
+    "preact-router": "^4.1.2"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.9.3",
     "@tailwindcss/vite": "^4.3.3",
     "tailwindcss": "^4.3.3",
-    "typescript": "^5.6.3",
+    "typescript": "^7.0.2",
     "vite": "^6.0.3"
   }
 }

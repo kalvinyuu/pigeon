@@ -1,61 +1,68 @@
-import { useSignal, useSignalEffect, useComputed } from '@preact/signals';
-import { queryClient, useQuery } from '@shopg41/ui';
-import { api, type Email } from '../lib/api';
-import { accounts, loadMailbox } from '../lib/mailbox';
-import { AppLink } from '../components/ui';
+import { useSignal, useSignalEffect, useComputed } from "@preact/signals"
+import { queryClient, useQuery } from "@shopg41/ui"
+import { api, type Email } from "../lib/api"
+import { accounts, loadMailbox } from "../lib/mailbox"
+import { AppLink, Button } from "../components/ui"
 
 function NotesPage() {
-  const showEditor = useSignal(false);
-  const title = useSignal('');
-  const body = useSignal('');
+  const showEditor = useSignal(false)
+  const title = useSignal("")
+  const body = useSignal("")
+  const saving = useSignal(false)
+  const formError = useSignal("")
 
-  const notesQuery = useQuery<Email[]>(() => ({ queryKey: ['notes'], queryFn: () => api.notes() }));
-  const notes = useComputed(() => notesQuery.data.value ?? []);
-  const loading = useComputed(() => notesQuery.isLoading.value);
+  const notesQuery = useQuery<Email[]>(() => ({ queryKey: ["notes"], queryFn: () => api.notes() }))
+  const notes = useComputed(() => notesQuery.data.value ?? [])
+  const loading = useComputed(() => notesQuery.isLoading.value)
 
   useSignalEffect(() => {
-    loadMailbox().catch(() => {});
-  });
+    loadMailbox().catch(() => {})
+  })
 
   const getFrom = () => {
-    if (accounts.value.length > 0) return accounts.value[0].email;
-    return '';
-  };
+    if (accounts.value.length > 0) return accounts.value[0].email
+    return ""
+  }
 
   const createNote = async () => {
-    if (!title.value.trim()) return;
+    if (!title.value.trim() || saving.value) return
+    saving.value = true
+    formError.value = ""
     try {
       await api.createNote({
         from: getFrom(),
         title: title.value.trim(),
         text: body.value,
-      });
-      title.value = '';
-      body.value = '';
-      showEditor.value = false;
-      await queryClient.invalidateQueries({ queryKey: ['notes'] });
+      })
+      title.value = ""
+      body.value = ""
+      showEditor.value = false
+      await queryClient.invalidateQueries({ queryKey: ["notes"] })
     } catch (e: any) {
-      alert(e.message || 'Failed to create note');
-      console.error('Failed to create note:', e);
+      formError.value =
+        e.message || "Could not save this note. Check your connection and try again."
+      console.error("Failed to create note:", e)
+    } finally {
+      saving.value = false
     }
-  };
+  }
 
   const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    const now = new Date();
+    const d = new Date(dateStr)
+    const now = new Date()
     if (d.toDateString() === now.toDateString()) {
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     }
-    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
-  };
+    return d.toLocaleDateString([], { month: "short", day: "numeric" })
+  }
 
   return (
     <div class="notes-page">
       <div class="notes-header">
         <h2>Notes</h2>
-        <button class="compose-btn" onClick={() => showEditor.value = !showEditor.value}>
-          {showEditor.value ? 'Cancel' : 'New note'}
-        </button>
+        <Button variant="secondary" onClick={() => (showEditor.value = !showEditor.value)}>
+          {showEditor.value ? "Cancel" : "New note"}
+        </Button>
       </div>
 
       {showEditor.value && (
@@ -66,7 +73,7 @@ function NotesPage() {
             aria-label="Note title"
             placeholder="Note title…"
             value={title}
-            onInput={(e) => title.value = (e.target as HTMLInputElement).value}
+            onInput={(e) => (title.value = (e.target as HTMLInputElement).value)}
             autoFocus
           />
           <textarea
@@ -75,12 +82,21 @@ function NotesPage() {
             placeholder="Write your note…"
             value={body}
             rows={6}
-            onInput={(e) => body.value = (e.target as HTMLTextAreaElement).value}
+            onInput={(e) => (body.value = (e.target as HTMLTextAreaElement).value)}
           />
           <div class="note-editor-actions">
-            <button class="compose-btn" onClick={createNote} disabled={!title.value.trim()}>
-              Save note
-            </button>
+            {formError.value && (
+              <p class="note-form-error" role="alert">
+                {formError.value}
+              </p>
+            )}
+            <Button
+              onClick={createNote}
+              disabled={!title.value.trim() || saving.value}
+              aria-busy={saving.value}
+            >
+              {saving.value ? "Saving…" : "Save note"}
+            </Button>
           </div>
         </div>
       )}
@@ -95,7 +111,7 @@ function NotesPage() {
         <div class="notes-grid">
           {notes.value.map((note) => (
             <AppLink key={note.id} class="note-card" href={`/email/${note.id}`}>
-              <h3 class="note-card-title">{note.subject || 'Untitled'}</h3>
+              <h3 class="note-card-title">{note.subject || "Untitled"}</h3>
               <p class="note-card-preview">{note.preview}</p>
               <span class="note-card-time">{formatDate(note.receivedAt)}</span>
             </AppLink>
@@ -119,20 +135,6 @@ function NotesPage() {
           margin: 0;
           font-size: 24px;
           color: var(--sg-color-text);
-        }
-        .compose-btn {
-          background: var(--sg-color-primary);
-          color: white;
-          border: none;
-          padding: 10px 20px;
-          border-radius: 8px;
-          font-weight: 600;
-          cursor: pointer;
-          font-size: 14px;
-        }
-        .compose-btn:disabled {
-          opacity: 0.5;
-          cursor: default;
         }
         .note-editor {
           background: var(--sg-color-surface);
@@ -169,10 +171,17 @@ function NotesPage() {
         }
         .note-editor-actions {
           display: flex;
+          align-items: center;
           justify-content: flex-end;
+          gap: 12px;
           margin-top: 12px;
           padding-top: 12px;
           border-top: 1px solid var(--sg-color-border);
+        }
+        .note-form-error {
+          margin: 0 auto 0 0;
+          font-size: 13px;
+          color: var(--sg-color-danger);
         }
         .notes-grid {
           display: grid;
@@ -222,7 +231,7 @@ function NotesPage() {
         }
       `}</style>
     </div>
-  );
+  )
 }
 
-export default NotesPage;
+export default NotesPage

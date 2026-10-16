@@ -1,21 +1,13 @@
-import { AppLink } from "@/components/ui";
-import TableDate from "./DateCell";
+import { AppLink } from "@/components/ui"
+import TableDate from "./DateCell"
 
-const weekDays = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+const weekDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
 interface MonthProps {
-  i: number;
-  month: string;
-  year: number;
-  monCal: number[][][];
+  i: number
+  month: string
+  year: number
+  monCal: number[][][]
 }
 
 export function WeekHead() {
@@ -25,9 +17,7 @@ export function WeekHead() {
         <th
           key={day}
           className={`px-1 pb-1.5 pt-3 text-[11px] font-medium ${
-            day === "Sunday" || day === "Saturday"
-              ? "text-sky-300/60"
-              : "text-white/35"
+            day === "Sunday" || day === "Saturday" ? "text-sky-300/60" : "text-white/35"
           }`}
         >
           <span>{day[0]}</span>
@@ -35,7 +25,7 @@ export function WeekHead() {
         </th>
       ))}
     </tr>
-  );
+  )
 }
 
 function Month({ i, month, year, monCal }: MonthProps) {
@@ -51,59 +41,44 @@ function Month({ i, month, year, monCal }: MonthProps) {
         {monCal[i].map((week, j) => (
           <tr key={j} className="overflow-hidden leading-6 whitespace-nowrap">
             {week.map((theDay, k) => {
-              const p = j * 7 + (k + 1);
+              const p = j * 7 + (k + 1)
               if (theDay > 13 && theDay > p && i === 0) {
                 return (
                   <td key={k} className="p-0.5 align-top whitespace-nowrap">
-                    <TableDate
-                      dist="cc"
-                      uuid={`${theDay}-${months[11]}-${year - 1}`}
-                    />
+                    <TableDate dist="cc" uuid={`${theDay}-${months[11]}-${year - 1}`} />
                   </td>
-                );
+                )
               } else if (theDay > 13 && theDay > p) {
                 return (
                   <td key={k} className="p-0.5 align-top whitespace-nowrap">
-                    <TableDate
-                      dist="cc"
-                      uuid={`${theDay}-${months[i - 1]}-${year}`}
-                    />
+                    <TableDate dist="cc" uuid={`${theDay}-${months[i - 1]}-${year}`} />
                   </td>
-                );
+                )
               } else if (theDay < 14 && p > monCal[i].length && i === 11) {
                 return (
                   <td key={k} className="p-0.5 align-top whitespace-nowrap">
-                    <TableDate
-                      dist="cc"
-                      uuid={`${theDay}-${months[0]}-${year + 1}`}
-                    />
+                    <TableDate dist="cc" uuid={`${theDay}-${months[0]}-${year + 1}`} />
                   </td>
-                );
+                )
               } else if (theDay < 14 && p > monCal[i].length) {
                 return (
                   <td key={k} className="p-0.5 align-top whitespace-nowrap">
-                    <TableDate
-                      dist="cc"
-                      uuid={`${theDay}-${months[i + 1]}-${year}`}
-                    />
+                    <TableDate dist="cc" uuid={`${theDay}-${months[i + 1]}-${year}`} />
                   </td>
-                );
+                )
               } else {
                 return (
                   <td key={k} className="p-0.5 align-top whitespace-nowrap">
-                    <TableDate
-                      dist="gen"
-                      uuid={`${theDay}-${month}-${year}`}
-                    />
+                    <TableDate dist="gen" uuid={`${theDay}-${month}-${year}`} />
                   </td>
-                );
+                )
               }
             })}
           </tr>
         ))}
       </tbody>
     </table>
-  );
+  )
 }
 
 function GridSection({
@@ -113,11 +88,11 @@ function GridSection({
   year,
   monCal,
 }: {
-  year: number;
-  pic: string;
-  start: number;
-  end: number;
-  monCal: number[][][];
+  year: number
+  pic: string
+  start: number
+  end: number
+  monCal: number[][][]
 }) {
   return (
     <section className={`relative bg-scroll bg-center bg-cover md:bg-fixed ${pic}`}>
@@ -139,7 +114,7 @@ function GridSection({
         ))}
       </div>
     </section>
-  );
+  )
 }
 
 export const months = [
@@ -155,98 +130,76 @@ export const months = [
   "October",
   "November",
   "December",
-];
+]
 
-const days = [28, 30, 31];
-const doomsDay = [3, 28, 14, 4, 9, 6, 11, 8, 5, 10, 7, 12];
+const days = [28, 30, 31]
+const doomsDay = [3, 28, 14, 4, 9, 6, 11, 8, 5, 10, 7, 12]
 
-function buildMonth(
-  i: number,
-  firstDay: number[],
-  monLen: number[]
-): number[][] {
-  const flat: number[] = [];
-  let k: number = monLen[(i + 11) % 12];
+function buildMonth(i: number, firstDay: number[], monLen: number[]): number[][] {
+  const flat: number[] = []
+  let k: number = monLen[(i + 11) % 12]
   for (let j = firstDay[i]; j > 0; j--) {
-    flat.push(k);
-    k--;
+    flat.push(k)
+    k--
   }
   for (let j = 1; j <= monLen[i]; j++) {
-    flat.push(j);
+    flat.push(j)
   }
-  k = 1;
+  k = 1
   for (let j = flat.length; j < 42; j++) {
-    flat.push(k);
-    k++;
+    flat.push(k)
+    k++
   }
 
-  const weeks: number[][] = [];
+  const weeks: number[][] = []
   for (let j = 0; j < 42; j += 7) {
-    weeks.push(flat.slice(j, j + 7));
+    weeks.push(flat.slice(j, j + 7))
   }
-  return weeks;
+  return weeks
 }
 
 export function computeCalendar(year: number) {
-  const monLen: number[] = [];
-  const firstDay: number[] = [];
+  const monLen: number[] = []
+  const firstDay: number[] = []
 
-  const ld = doomsDay.slice();
-  const dy = days.slice();
+  const ld = doomsDay.slice()
+  const dy = days.slice()
 
   if (year % 4 === 0) {
-    dy[0] = 29;
-    ld[0] += 1;
-    ld[1] += 1;
+    dy[0] = 29
+    ld[0] += 1
+    ld[1] += 1
   }
 
   for (let i = 0; i <= 11; i++) {
-    if (i === 1) monLen.push(dy[0]);
-    else if (i === 3 || i === 5 || i === 8 || i === 10) monLen.push(dy[1]);
-    else monLen.push(dy[2]);
+    if (i === 1) monLen.push(dy[0])
+    else if (i === 3 || i === 5 || i === 8 || i === 10) monLen.push(dy[1])
+    else monLen.push(dy[2])
   }
 
-  const dayOfDoom = new Date(year, 2, 14).getDay();
+  const dayOfDoom = new Date(year, 2, 14).getDay()
 
   for (let i = 0; i < 12; i++) {
-    const ans = (ld[i] % 7) - (dayOfDoom + 1);
-    firstDay.push(ans > 0 ? 7 - ans : -ans);
+    const ans = (ld[i] % 7) - (dayOfDoom + 1)
+    firstDay.push(ans > 0 ? 7 - ans : -ans)
   }
 
-  const monCal: number[][][] = [];
+  const monCal: number[][][] = []
   for (let i = 0; i < 12; i++) {
-    monCal.push(buildMonth(i, firstDay, monLen));
+    monCal.push(buildMonth(i, firstDay, monLen))
   }
 
-  return { monCal };
+  return { monCal }
 }
 
 export default function TriGrid({ year }: { year: number }) {
-  const { monCal } = computeCalendar(year);
+  const { monCal } = computeCalendar(year)
 
   return (
     <div id="home" className="bg-slate-950 overflow-visible">
-      <GridSection
-        start={0}
-        end={3}
-        pic="bg-snow"
-        year={year}
-        monCal={monCal}
-      />
-      <GridSection
-        start={4}
-        end={7}
-        pic="bg-summer"
-        year={year}
-        monCal={monCal}
-      />
-      <GridSection
-        start={8}
-        end={11}
-        pic="bg-autumn"
-        year={year}
-        monCal={monCal}
-      />
+      <GridSection start={0} end={3} pic="bg-snow" year={year} monCal={monCal} />
+      <GridSection start={4} end={7} pic="bg-summer" year={year} monCal={monCal} />
+      <GridSection start={8} end={11} pic="bg-autumn" year={year} monCal={monCal} />
     </div>
-  );
+  )
 }
