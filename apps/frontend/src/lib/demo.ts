@@ -286,6 +286,28 @@ const THREAD_MESSAGES: Record<string, unknown[]> = {
   ],
 }
 
+const today = new Date()
+const todayUuid = `${today.getDate()}-${today.toLocaleString("en-US", { month: "long" })}-${today.getFullYear()}`
+
+const EVENTS = [
+  {
+    id: 1,
+    emoji: "📬",
+    name: "Welcome to Pigeon",
+    desc: "A demo event on today's date. Add, edit, and delete events from the calendar.",
+    destination: `gen-${todayUuid}`,
+    altDestination: `cc-${todayUuid}`,
+  },
+  {
+    id: 2,
+    emoji: "☕",
+    name: "Inbox zero coffee",
+    desc: "Celebrate the small wins.",
+    destination: `gen-${todayUuid}`,
+    altDestination: `cc-${todayUuid}`,
+  },
+]
+
 const TODOS = [
   {
     id: "td1",
@@ -406,6 +428,8 @@ function handler(url: string, method: string): unknown | undefined {
       ],
     }
   }
+
+  if (path === "/api/events" && method === "GET") return EVENTS
 
   if (path === "/api/todos" && method === "GET") {
     const status = q.get("status")

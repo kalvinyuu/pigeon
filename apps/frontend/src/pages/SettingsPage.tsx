@@ -1,19 +1,25 @@
 import { useSignal, useComputed } from "@preact/signals"
 import { queryClient, useQuery } from "@shopg41/ui"
 import { api, type EmailAccount, type PluginInfo } from "../lib/api"
+import { loadMailbox } from "../lib/mailbox"
 import "./Settings.css"
 
 function SettingsPage() {
   const email = useSignal("")
   const domain = useSignal("")
   const saving = useSignal(false)
+  const formError = useSignal("")
+  const listError = useSignal("")
+  const pendingDelete = useSignal<string | null>(null)
 
   const accountsQuery = useQuery<EmailAccount[]>(() => ({
     queryKey: ["settings-accounts"],
+    staleTime: 0,
     queryFn: () => api.accounts(),
   }))
   const pluginsQuery = useQuery<PluginInfo[]>(() => ({
     queryKey: ["settings-plugins"],
+    staleTime: 0,
     queryFn: () => api.plugins(),
   }))
   const accounts = useComputed(() => accountsQuery.data.value ?? [])
@@ -39,39 +45,38 @@ function SettingsPage() {
     e.preventDefault()
     if (!email.value || !domain.value) return
     saving.value = true
+    formError.value = ""
     try {
-      const res = await fetch("/api/accounts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.value, domain: domain.value }),
-      })
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || "Failed to create account")
-      }
+      await api.createAccount({ email: email.value, domain: domain.value })
       email.value = ""
       domain.value = ""
-      await refresh()
+      await Promise.all([refresh(), loadMailbox(true)])
     } catch (err: any) {
-      alert(err.message || "Failed to create account")
+      formError.value = err.message || "Failed to create account"
     } finally {
       saving.value = false
     }
   }
 
   const handleApproveAccount = async (id: string) => {
+    listError.value = ""
     try {
       await api.verifyAccount(id)
       await refresh()
     } catch (err: any) {
-      alert(err.message || "Failed to approve account")
+      listError.value = err.message || "Failed to approve account"
     }
   }
 
   const handleDeleteAccount = async (id: string) => {
-    if (!confirm("Remove this email account? This will delete all its emails.")) return
-    const res = await fetch(`/api/accounts/${id}`, { method: "DELETE" })
-    if (res.ok) await refresh()
+    listError.value = ""
+    try {
+      await api.deleteAccount(id)
+      pendingDelete.value = null
+      await Promise.all([refresh(), loadMailbox(true)])
+    } catch (err: any) {
+      listError.value = err.message || "Failed to remove account"
+    }
   }
 
   return (
@@ -105,6 +110,16 @@ function SettingsPage() {
             {saving.value ? "Adding…" : "Add Account"}
           </button>
         </form>
+        {formError.value && (
+          <p class="settings-error" role="alert">
+            {formError.value}
+          </p>
+        )}
+        {listError.value && (
+          <p class="settings-error" role="alert">
+            {listError.value}
+          </p>
+        )}
         {loading.value ? (
           <p class="settings-loading">Loading…</p>
         ) : (
@@ -123,13 +138,24 @@ function SettingsPage() {
                     Approve
                   </button>
                 )}
-                <button
-                  class="account-delete"
-                  aria-label={`Remove account ${account.email}`}
-                  onClick={() => handleDeleteAccount(account.id)}
-                >
-                  ✕
-                </button>
+                {pendingDelete.value === account.id ? (
+                  <span class="account-confirm">
+                    <button class="account-approve" onClick={() => handleDeleteAccount(account.id)}>
+                      Remove
+                    </button>
+                    <button class="account-delete" onClick={() => (pendingDelete.value = null)}>
+                      Cancel
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    class="account-delete"
+                    aria-label={`Remove account ${account.email}`}
+                    onClick={() => (pendingDelete.value = account.id)}
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
             ))}
           </div>

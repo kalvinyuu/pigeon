@@ -23,8 +23,8 @@ export default function MonthView({ year, month }: { year: number; month: string
         <h1 className="font-display mb-5 mt-2 text-3xl font-semibold tracking-tight">
           {month} {year}
         </h1>
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/55 shadow-2xl backdrop-blur-xl">
-          <Month month={month} year={year} single />
+        <div className="overflow-visible rounded-2xl border border-white/10 bg-slate-900/55 shadow-2xl backdrop-blur-xl">
+          <Month month={month} year={year} />
         </div>
       </div>
     </div>

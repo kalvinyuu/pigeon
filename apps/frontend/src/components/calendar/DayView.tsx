@@ -3,9 +3,8 @@ import { useQuery } from "@shopg41/ui"
 import { eventsForDate, fetchEvents } from "@/signals/events"
 import { AppLink } from "@/components/ui"
 import { Alt } from "./EventDisplay"
-import { months } from "./Grid"
-
-const monLen = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+import { months } from "./calendar-utils"
+import { daysInMonth } from "./calendar-utils"
 
 interface Todo {
   id: string
@@ -45,7 +44,7 @@ export default function DayView({
     )
   })
 
-  if (monthIdx === -1 || day < 1 || day > monLen[monthIdx]) {
+  if (monthIdx === -1 || day < 1 || day > daysInMonth(year, monthIdx)) {
     return (
       <div className="py-20 text-center">
         <h1 className="text-xl text-white/70">Invalid date</h1>

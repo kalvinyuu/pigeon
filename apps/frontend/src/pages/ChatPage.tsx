@@ -2,7 +2,7 @@ import { useSignal, useSignalEffect, useComputed } from "@preact/signals"
 import { useRef } from "preact/hooks"
 import { queryClient, useQuery } from "@shopg41/ui"
 import { api, type Thread, type ThreadMessage, type EmailAccount } from "../lib/api"
-import { accounts, loadMailbox } from "../lib/mailbox"
+import { accounts, activeAccount, loadMailbox } from "../lib/mailbox"
 import { user } from "../stores/auth"
 import "./Chat.css"
 
@@ -14,12 +14,14 @@ function ChatPage() {
 
   const threadsQuery = useQuery<Thread[]>(() => ({
     queryKey: ["threads"],
+    staleTime: 0,
     queryFn: () => api.threads(),
   }))
   const threads = useComputed(() => threadsQuery.data.value ?? [])
 
   const messagesQuery = useQuery<ThreadMessage[]>(() => ({
     queryKey: ["thread-messages", selectedThread.value],
+    staleTime: 0,
     queryFn: () => api.threadMessages(selectedThread.value!),
     enabled: !!selectedThread.value,
   }))
@@ -61,10 +63,8 @@ function ChatPage() {
     return thread.toAddress
   }
 
-  const getFromAddress = (): string => {
-    if (accounts.value.length > 0) return accounts.value[0].email
-    return user.value?.email || ""
-  }
+  const getFromAddress = (): string =>
+    activeAccount.value?.email ?? accounts.value[0]?.email ?? user.value?.email ?? ""
 
   const selectThread = (threadId: string) => {
     selectedThread.value = threadId

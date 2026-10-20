@@ -17,6 +17,7 @@
     "@shopg41/plugins": "workspace:*",
     "@shopg41/ui": "workspace:*",
     "better-auth": "^1.0.14",
+    "dompurify": "^3.4.16",
     "preact": "^10.24.3",
     "preact-router": "^4.1.2"
   },

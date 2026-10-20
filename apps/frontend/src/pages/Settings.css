@@ -143,6 +143,27 @@
   color: var(--sg-color-text-muted);
 }
 
+.settings-error {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--sg-color-danger);
+}
+
+.account-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-confirm .account-approve {
+  background: #fee2e2;
+  color: var(--sg-color-danger);
+}
+
+.account-confirm .account-approve:hover {
+  background: #fecaca;
+}
+
 .plugin-item {
   border: 1px solid var(--sg-color-border);
   border-radius: var(--sg-radius-md);

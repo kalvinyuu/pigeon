@@ -13,6 +13,9 @@ import SettingsPage from "./pages/SettingsPage"
 import ChatPage from "./pages/ChatPage"
 import FolderPage from "./pages/FolderPage"
 import NotesPage from "./pages/NotesPage"
+import ContactsPage from "./pages/ContactsPage"
+import SegmentsPage from "./pages/SegmentsPage"
+import CampaignsPage from "./pages/CampaignsPage"
 import TodosPage from "./pages/TodosPage"
 import SearchPage from "./pages/SearchPage"
 import { pluginRoutes } from "./plugins/registry"
@@ -35,11 +38,15 @@ render(
       <Route path="/sent" component={FolderPage} />
       <Route path="/drafts" component={FolderPage} />
       <Route path="/trash" component={FolderPage} />
+      <Route path="/junk" component={FolderPage} />
       <Route path="/email/:id" component={EmailPage} />
       <Route path="/compose" component={ComposePage} />
       <Route path="/compose/:replyTo" component={ComposePage} />
       <Route path="/chat" component={ChatPage} />
       <Route path="/notes" component={NotesPage} />
+      <Route path="/contacts" component={ContactsPage} />
+      <Route path="/segments" component={SegmentsPage} />
+      <Route path="/campaigns" component={CampaignsPage} />
       <Route path="/todos" component={TodosPage} />
       <Route path="/search" component={SearchPage} />
       <Route path="/calendar" component={CalendarYearPage} />

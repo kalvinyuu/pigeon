@@ -15,6 +15,12 @@ import notesRoute from "./routes/notes.js"
 import eventsRoute from "./routes/events.js"
 import contactsRoute from "./routes/contacts.js"
 import dealsRoute from "./routes/deals.js"
+import campaignsRoute from "./routes/campaigns.js"
+import segmentsRoute from "./routes/segments.js"
+import suppressionsRoute from "./routes/suppressions.js"
+import unsubscribeRoute from "./routes/unsubscribe.js"
+import trackingRoute from "./routes/tracking.js"
+import webhookRoute from "./routes/webhook.js"
 import adminPluginsRoute from "./routes/plugins.js"
 import ssoRoute from "./routes/sso.js"
 import { registerPlugins } from "./plugins/registry.js"
@@ -31,6 +37,17 @@ app.use(
   }),
 )
 
+app.use("*", async (c, next) => {
+  await next()
+  c.header("X-Content-Type-Options", "nosniff")
+  c.header("Referrer-Policy", "strict-origin-when-cross-origin")
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+  c.header(
+    "Content-Security-Policy",
+    "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+  )
+})
+
 app.get("/", (c) => c.json({ name: "Pigeon API", version: "2.0.0", status: "running" }))
 app.get("/health", (c) => c.json({ status: "ok", timestamp: new Date().toISOString() }))
 
@@ -46,6 +63,11 @@ app.get("/api/docs", (c) => c.html(renderScalarDocs("Pigeon API Reference")))
 // one-time auth and serves users who have no tenant on this host.
 app.route("/api", ssoRoute)
 
+// Public campaign endpoints: unsubscribe and tracking need no session.
+app.route("/unsubscribe", unsubscribeRoute)
+app.route("/api/track", trackingRoute)
+app.route("/api/webhooks", webhookRoute)
+
 app.use("/api/*", tenantMiddleware)
 
 app.route("/api/accounts", accountsRoute)
@@ -58,6 +80,9 @@ app.route("/api/notes", notesRoute)
 app.route("/api/events", eventsRoute)
 app.route("/api/contacts", contactsRoute)
 app.route("/api/deals", dealsRoute)
+app.route("/api/campaigns", campaignsRoute)
+app.route("/api/segments", segmentsRoute)
+app.route("/api/suppressions", suppressionsRoute)
 app.route("/api/admin/plugins", adminPluginsRoute)
 
 await registerPlugins(app)

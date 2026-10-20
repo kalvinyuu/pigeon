@@ -1,7 +1,7 @@
 import { useSignal, useSignalEffect, useComputed } from "@preact/signals"
 import { queryClient, useQuery } from "@shopg41/ui"
 import { api, type Email } from "../lib/api"
-import { accounts, loadMailbox } from "../lib/mailbox"
+import { accounts, activeAccount, loadMailbox } from "../lib/mailbox"
 import { AppLink, Button } from "../components/ui"
 
 function NotesPage() {
@@ -11,7 +11,11 @@ function NotesPage() {
   const saving = useSignal(false)
   const formError = useSignal("")
 
-  const notesQuery = useQuery<Email[]>(() => ({ queryKey: ["notes"], queryFn: () => api.notes() }))
+  const notesQuery = useQuery<Email[]>(() => ({
+    queryKey: ["notes"],
+    staleTime: 0,
+    queryFn: () => api.notes(),
+  }))
   const notes = useComputed(() => notesQuery.data.value ?? [])
   const loading = useComputed(() => notesQuery.isLoading.value)
 
@@ -19,10 +23,7 @@ function NotesPage() {
     loadMailbox().catch(() => {})
   })
 
-  const getFrom = () => {
-    if (accounts.value.length > 0) return accounts.value[0].email
-    return ""
-  }
+  const getFrom = () => activeAccount.value?.email ?? accounts.value[0]?.email ?? ""
 
   const createNote = async () => {
     if (!title.value.trim() || saving.value) return

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm"
 import { schema } from "@shopg41/db"
 import { db } from "../auth/index.js"
 import { getUserId, getTenantId } from "../lib/auth.js"
+import { getTenant } from "@shopg41/auth"
 import { plugins as registry, invalidatePluginCache } from "../plugins/registry.js"
 
 const adminPlugins = new Hono()
@@ -12,6 +13,7 @@ adminPlugins.get("/", async (c) => {
   if (!userId) return c.json({ error: "Unauthorized" }, 401)
   const tenantId = getTenantId(c)
   if (tenantId == null) return c.json({ error: "Tenant required" }, 400)
+  if (getTenant(c)?.userId !== userId) return c.json({ error: "Forbidden" }, 403)
 
   const rows = await db
     .select()
@@ -36,6 +38,7 @@ adminPlugins.patch("/:name", async (c) => {
   if (!userId) return c.json({ error: "Unauthorized" }, 401)
   const tenantId = getTenantId(c)
   if (tenantId == null) return c.json({ error: "Tenant required" }, 400)
+  if (getTenant(c)?.userId !== userId) return c.json({ error: "Forbidden" }, 403)
 
   const name = c.req.param("name")
   const plugin = registry.find((p) => p.name === name)

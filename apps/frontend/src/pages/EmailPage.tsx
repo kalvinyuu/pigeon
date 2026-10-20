@@ -1,9 +1,35 @@
 import { useSignal, useSignalEffect, useComputed } from "@preact/signals"
 import { route } from "preact-router"
 import { queryClient, useQuery } from "@shopg41/ui"
+import DOMPurify from "dompurify"
 import { api } from "../lib/api"
 import { loadMailbox, folderByName } from "../lib/mailbox"
 import { AppLink, Button, EmptyState, IconButton, Loading } from "../components/ui"
+
+const HTML_SANITIZE = {
+  USE_PROFILES: { html: true },
+  FORBID_TAGS: [
+    "style",
+    "form",
+    "input",
+    "textarea",
+    "select",
+    "button",
+    "iframe",
+    "object",
+    "embed",
+    "link",
+    "meta",
+    "base",
+  ],
+}
+
+DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+  if (node.tagName === "A") {
+    node.setAttribute("target", "_blank")
+    node.setAttribute("rel", "noopener noreferrer")
+  }
+})
 
 function EmailPage({ id }: { id: string; [key: string]: any }) {
   const idSignal = useSignal(id)
@@ -13,11 +39,16 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
 
   const detailQuery = useQuery(() => ({
     queryKey: ["email", idSignal.value],
+    staleTime: 0,
     queryFn: () => api.email(idSignal.value),
   }))
   const detail = detailQuery.data
   const loading = detailQuery.isLoading
   const error = useComputed(() => (detailQuery.error.value ? "Email not found" : ""))
+  const safeHtml = useComputed(() => {
+    const raw = detail.value?.html ?? ""
+    return raw ? DOMPurify.sanitize(raw, HTML_SANITIZE) : ""
+  })
 
   useSignalEffect(() => {
     const d = detailQuery.data.value
@@ -26,7 +57,7 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
 
   useSignalEffect(() => {
     api.patchEmail(idSignal.value, { isRead: true }).catch(() => {})
-    loadMailbox().catch(() => {})
+    loadMailbox(true).catch(() => {})
   })
 
   const toggleStar = async () => {
@@ -164,7 +195,7 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
 
       <div class="mt-6 text-[15px] leading-relaxed break-words text-sg-text">
         {showHtml.value && html ? (
-          <div dangerouslySetInnerHTML={{ __html: html }} />
+          <div dangerouslySetInnerHTML={{ __html: safeHtml.value }} />
         ) : (
           <pre class="font-sans whitespace-pre-wrap">{text || email.preview || "(No body)"}</pre>
         )}

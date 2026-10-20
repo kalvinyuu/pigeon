@@ -19,16 +19,22 @@ export function loadMailbox(force = false): Promise<void> {
       }
       accounts.value = await queryClient.fetchQuery({
         queryKey: ["mailbox-accounts"],
+        staleTime: 0,
         queryFn: () => api.accounts(),
       })
-      activeAccount.value = accounts.value[0] || null
-      const accountId = activeAccount.value?.id
-      folders.value = accountId
+      const current = activeAccount.value
+        ? accounts.value.find((account) => account.id === activeAccount.value?.id)
+        : undefined
+      const next = current ?? accounts.value[0] ?? null
+      const nextFolders = next
         ? await queryClient.fetchQuery({
-            queryKey: ["mailbox-folders", accountId],
-            queryFn: () => api.folders(accountId),
+            queryKey: ["mailbox-folders", next.id],
+            staleTime: 0,
+            queryFn: () => api.folders(next.id),
           })
         : []
+      folders.value = nextFolders
+      if (activeAccount.value?.id !== next?.id) activeAccount.value = next
     } catch (e) {
       loadPromise = null
       throw e
@@ -37,6 +43,18 @@ export function loadMailbox(force = false): Promise<void> {
     }
   })()
   return loadPromise
+}
+
+export async function setActiveAccount(id: string): Promise<void> {
+  const next = accounts.value.find((account) => account.id === id)
+  if (!next || next.id === activeAccount.value?.id) return
+  const nextFolders = await queryClient.fetchQuery({
+    queryKey: ["mailbox-folders", next.id],
+    staleTime: 0,
+    queryFn: () => api.folders(next.id),
+  })
+  folders.value = nextFolders
+  activeAccount.value = next
 }
 
 export function folderByName(name: string): Folder | undefined {

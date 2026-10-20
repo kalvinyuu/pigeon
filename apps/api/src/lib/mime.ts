@@ -28,6 +28,7 @@ export function buildMimeMessage(opts: {
   text?: string
   html?: string
   attachments?: MimeAttachment[]
+  headers?: Record<string, string>
 }): string {
   const lines: string[] = []
   lines.push(`From: ${sanitize(opts.from)}`)
@@ -37,6 +38,9 @@ export function buildMimeMessage(opts: {
   if (opts.replyTo) lines.push(`Reply-To: ${sanitize(opts.replyTo)}`)
   if (opts.messageId) lines.push(`Message-ID: ${sanitize(opts.messageId)}`)
   lines.push(`Subject: ${sanitize(opts.subject)}`)
+  for (const [key, value] of Object.entries(opts.headers ?? {})) {
+    lines.push(`${sanitize(key)}: ${sanitize(value)}`)
+  }
   lines.push("MIME-Version: 1.0")
 
   const atts = opts.attachments || []

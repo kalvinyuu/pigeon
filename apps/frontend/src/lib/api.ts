@@ -48,6 +48,78 @@ export interface Attachment {
   cid: string
 }
 
+export interface Contact {
+  id: number
+  tenantId: number
+  email: string
+  name: string | null
+  source: string
+  tags: string[]
+  consentStatus: "unknown" | "subscribed" | "unsubscribed" | "bounced" | "complained"
+  consentSource: string | null
+  consentedAt: string | null
+  unsubscribedAt: string | null
+  bouncedAt: string | null
+  complainedAt: string | null
+  lastActivity: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SegmentRule {
+  field: string
+  op: string
+  value: string | number | string[]
+}
+
+export interface Segment {
+  id: number
+  tenantId: number
+  name: string
+  rules: SegmentRule[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Campaign {
+  id: number
+  tenantId: number
+  segmentId: number | null
+  name: string
+  status: "draft" | "scheduled" | "sending" | "sent" | "paused" | "ended"
+  subject: string | null
+  preheader: string | null
+  fromAddress: string | null
+  replyTo: string | null
+  htmlBody: string | null
+  textBody: string | null
+  scheduledAt: string | null
+  sentAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CampaignCounts {
+  total: number
+  pending: number
+  sent: number
+  failed: number
+  opened: number
+  clicked: number
+  bounced: number
+  complained: number
+  unsubscribed: number
+}
+
+export interface Suppression {
+  id: number
+  tenantId: number
+  email: string
+  reason: string
+  source: string | null
+  createdAt: string
+}
+
 export interface EmailDetail {
   email: Email
   text: string
@@ -143,6 +215,24 @@ export const api = {
     await handle(await fetch(`/api/accounts/${id}/verify`, { method: "POST" }))
   },
 
+  async createAccount(payload: {
+    email: string
+    domain: string
+    isCatchAll?: boolean
+  }): Promise<{ id: string }> {
+    return handle(
+      await fetch("/api/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    )
+  },
+
+  async deleteAccount(id: string): Promise<void> {
+    await handle(await fetch(`/api/accounts/${id}`, { method: "DELETE" }))
+  },
+
   async folders(accountId: string): Promise<Folder[]> {
     return (
       (await handle(await fetch(`/api/folders?accountId=${encodeURIComponent(accountId)}`)))
@@ -189,6 +279,8 @@ export const api = {
     text?: string
     html?: string
     replyTo?: string
+    attachments?: string[]
+    draftId?: string
   }) {
     return fetch("/api/emails/send", {
       method: "POST",
@@ -205,6 +297,7 @@ export const api = {
     subject?: string
     text?: string
     html?: string
+    attachments?: string[]
   }) {
     return fetch("/api/emails/drafts", {
       method: "POST",
@@ -223,6 +316,7 @@ export const api = {
       subject?: string
       text?: string
       html?: string
+      attachments?: string[]
     },
   ) {
     return fetch(`/api/emails/drafts/${id}`, {
@@ -230,6 +324,27 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }).then(handle)
+  },
+
+  async uploadAttachment(file: File): Promise<Attachment> {
+    const form = new FormData()
+    form.append("file", file)
+    return (
+      await handle(
+        await fetch("/api/emails/attachments", {
+          method: "POST",
+          body: form,
+        }),
+      )
+    ).attachment
+  },
+
+  async deleteAttachment(id: string): Promise<void> {
+    await handle(
+      await fetch(`/api/emails/attachments/${id}`, {
+        method: "DELETE",
+      }),
+    )
   },
 
   attachmentUrl(emailId: string, attachmentId: string) {
@@ -322,6 +437,163 @@ export const api = {
 
   async deleteTodo(id: string) {
     return fetch(`/api/todos/${id}`, { method: "DELETE" })
+  },
+
+  // Contacts
+  async contacts(q?: string): Promise<Contact[]> {
+    const qs = q ? `?q=${encodeURIComponent(q)}` : ""
+    return (await handle(await fetch(`/api/contacts${qs}`))).contacts || []
+  },
+
+  async createContact(payload: {
+    email: string
+    name?: string
+    consentStatus?: string
+    consentSource?: string
+    tags?: string[]
+  }): Promise<Contact> {
+    return (
+      await handle(
+        await fetch("/api/contacts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+      )
+    ).contact
+  },
+
+  async updateContact(id: number, patch: Record<string, unknown>): Promise<Contact> {
+    return (
+      await handle(
+        await fetch(`/api/contacts/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        }),
+      )
+    ).contact
+  },
+
+  async contactEmails(email: string): Promise<any[]> {
+    return (await handle(await fetch(`/api/contacts/${email}/emails`))).emails || []
+  },
+
+  // Segments
+  async segments(): Promise<Segment[]> {
+    return (await handle(await fetch("/api/segments"))).segments || []
+  },
+
+  async createSegment(payload: { name: string; rules?: SegmentRule[] }): Promise<Segment> {
+    return (
+      await handle(
+        await fetch("/api/segments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+      )
+    ).segment
+  },
+
+  async updateSegment(id: number, patch: Record<string, unknown>): Promise<Segment> {
+    return (
+      await handle(
+        await fetch(`/api/segments/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        }),
+      )
+    ).segment
+  },
+
+  async deleteSegment(id: number): Promise<void> {
+    await handle(await fetch(`/api/segments/${id}`, { method: "DELETE" }))
+  },
+
+  async previewSegment(id: number): Promise<{ count: number; sample: Contact[] }> {
+    return handle(await fetch(`/api/segments/${id}/preview`, { method: "POST" }))
+  },
+
+  // Campaigns
+  async campaigns(): Promise<Campaign[]> {
+    return (await handle(await fetch("/api/campaigns"))).campaigns || []
+  },
+
+  async campaign(
+    id: number,
+  ): Promise<{ campaign: Campaign; counts: CampaignCounts; recipients: any[] }> {
+    return handle(await fetch(`/api/campaigns/${id}`))
+  },
+
+  async createCampaign(payload: Partial<Campaign>): Promise<Campaign> {
+    return (
+      await handle(
+        await fetch("/api/campaigns", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+      )
+    ).campaign
+  },
+
+  async updateCampaign(id: number, patch: Record<string, unknown>): Promise<Campaign> {
+    return (
+      await handle(
+        await fetch(`/api/campaigns/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        }),
+      )
+    ).campaign
+  },
+
+  async deleteCampaign(id: number): Promise<void> {
+    await handle(await fetch(`/api/campaigns/${id}`, { method: "DELETE" }))
+  },
+
+  async previewCampaign(id: number): Promise<{ count: number; sample: Contact[] }> {
+    return handle(await fetch(`/api/campaigns/${id}/preview`, { method: "POST" }))
+  },
+
+  async launchCampaign(id: number): Promise<{ status: string; recipientCount: number }> {
+    return handle(await fetch(`/api/campaigns/${id}/launch`, { method: "POST" }))
+  },
+
+  async testSendCampaign(id: number, to: string): Promise<{ success: boolean; messageId: string }> {
+    return handle(
+      await fetch(`/api/campaigns/${id}/test-send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to }),
+      }),
+    )
+  },
+
+  // Suppressions
+  async suppressions(): Promise<Suppression[]> {
+    return (await handle(await fetch("/api/suppressions"))).suppressions || []
+  },
+
+  async createSuppression(payload: {
+    email: string
+    reason?: string
+    source?: string
+  }): Promise<{ id: number }> {
+    return handle(
+      await fetch("/api/suppressions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    )
+  },
+
+  async deleteSuppression(id: number): Promise<void> {
+    await handle(await fetch(`/api/suppressions/${id}`, { method: "DELETE" }))
   },
 
   // Plugins (admin)

@@ -2,6 +2,25 @@ interface AssetFetcher {
   fetch(request: Request): Promise<Response>
 }
 
+const SECURITY_HEADERS: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+}
+
+const HTML_CSP = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+].join("; ")
+
 let appPromise: Promise<{ default: import("hono").Hono<any, any, any> }> | null = null
 
 export default {
@@ -32,7 +51,11 @@ export default {
           // (empty prefix -> "/", e.g. the direct pigeon.shopg41.com host).
           const html = (await res.text()).replace("<head>", `<head>\n    <base href="${prefix}/">`)
           return new Response(html, {
-            headers: { "content-type": "text/html; charset=utf-8" },
+            headers: {
+              "content-type": "text/html; charset=utf-8",
+              "content-security-policy": HTML_CSP,
+              ...SECURITY_HEADERS,
+            },
           })
         }
       } catch {}
@@ -46,7 +69,15 @@ export default {
     if (!wantsHtml && !isApi && assets && (request.method === "GET" || request.method === "HEAD")) {
       try {
         const res = await assets.fetch(request)
-        if (res.status !== 404) return res
+        if (res.status !== 404) {
+          const headers = new Headers(res.headers)
+          for (const [key, value] of Object.entries(SECURITY_HEADERS)) headers.set(key, value)
+          return new Response(res.body, {
+            status: res.status,
+            statusText: res.statusText,
+            headers,
+          })
+        }
       } catch {}
     }
 

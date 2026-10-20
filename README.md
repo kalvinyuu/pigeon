@@ -15,7 +15,7 @@ Browser (Preact + Signals)          Incoming Email
          │ /api/* (Vite proxy)           │
          ▼                               ▼
 ┌─────────────────────────────────────────────────────┐
-│  API Worker (Hono)  port 8787                       │
+│  API Worker (Hono)  port 3003                       │
 │  ├─ better-auth       (auth, sessions, cookies)     │
 │  ├─ AWS SESv2         (outbound email)              │
 │  ├─ Email CRUD        (inbox, read, delete)         │
@@ -38,17 +38,17 @@ Browser (Preact + Signals)          Incoming Email
 
 ## Tech Stack
 
-| Layer           | Technology                                                                                |
-| --------------- | ----------------------------------------------------------------------------------------- |
-| **Frontend**    | Preact 10 + `@preact/signals` for reactive state, `@tanstack/query-core` for server state |
-| **Routing**     | `preact-router` (no React compat layer)                                                   |
-| **Auth**        | `better-auth` (email/password, cookie sessions) on server, vanilla client on frontend     |
-| **API**         | Hono running on Cloudflare Workers                                                        |
-| **Database**    | PostgreSQL via `pg` (node-postgres) with Drizzle ORM                                      |
-| **Email in**    | Cloudflare Email Routing Worker + `postal-mime`                                           |
-| **Email out**   | AWS SESv2                                                                                 |
-| **Storage**     | Cloudflare R2 (raw email .eml files)                                                      |
-| **Package mgr** | Bun workspaces + Turborepo                                                                |
+| Layer           | Technology                                                                            |
+| --------------- | ------------------------------------------------------------------------------------- |
+| **Frontend**    | Preact 10 + `@preact/signals`, server state through the `@shopg41/ui` query bridge    |
+| **Routing**     | `preact-router` (no React compat layer)                                               |
+| **Auth**        | `better-auth` (email/password, cookie sessions) on server, vanilla client on frontend |
+| **API**         | Hono running on Cloudflare Workers                                                    |
+| **Database**    | PostgreSQL via `pg` (node-postgres) with Drizzle ORM                                  |
+| **Email in**    | Cloudflare Email Routing Worker + `postal-mime`                                       |
+| **Email out**   | AWS SESv2                                                                             |
+| **Storage**     | Cloudflare R2 (raw email .eml files)                                                  |
+| **Package mgr** | Bun workspaces + Turborepo                                                            |
 
 ## Prerequisites
 
@@ -68,15 +68,17 @@ bun install
 
 ### 2. Database
 
-Run the schema migration against your Postgres:
+Pigeon uses the shared `@shopg41/db` schema. From the repo root:
 
 ```bash
-psql $DATABASE_URL < apps/api/src/lib/schema.sql
+bun run db:migrate
+bun run db:rls
 ```
 
 ### 3. Environment
 
-Create `apps/api/.dev.vars`:
+Create `.env` in the repo root. Bun loads it automatically for the local API
+server; `wrangler dev` reads the same names from `apps/api/.dev.vars`.
 
 ```
 DATABASE_URL=postgres://user:pass@localhost:5432/pigeon
@@ -91,7 +93,8 @@ AWS_REGION=us-east-1
 
 ```bash
 # Terminal 1 — API
-cd apps/api && bun run dev     # → localhost:8787
+cd apps/api && bun run dev     # → localhost:3003 (Bun + Hono)
+# or: bun run dev:worker       # → localhost:8787 (wrangler, with CF bindings)
 
 # Terminal 2 — Frontend
 cd apps/frontend && bun run dev  # → localhost:5173
@@ -125,7 +128,7 @@ Then it:
 
 After deploy:
 
-1. **Run `schema.sql`** against your production Postgres
+1. **Run `bun run db:migrate` and `bun run db:rls`** against your production Postgres
 2. Open the deployed frontend and register
 3. Add your domain email in **Settings**
 4. Send a test email to `anything@yourdomain.com` — it should appear in your inbox
@@ -158,24 +161,24 @@ pigeon/
 ├── apps/
 │   ├── api/                  # Hono API Worker
 │   │   └── src/
-│   │       ├── index.ts      # All routes (auth, emails, chat, accounts, SES send)
-│   │       ├── auth/index.ts # better-auth setup (email/password, pg drizzle adapter)
-│   │       └── lib/
-│   │           ├── schema.ts # Drizzle ORM schema (pg-core)
-│   │           └── schema.sql # Raw migration SQL for psql
+│   │       ├── index.ts      # Hono app, auth and route mounting
+│   │       ├── auth/index.ts # better-auth setup (email/password)
+│   │       ├── routes/       # emails, accounts, search, chat, notes, todos, events
+│   │       └── lib/          # storage, SES, MIME, attachments, delivery
 │   ├── email-worker/         # CF Email Routing Worker
 │   │   └── src/index.ts      # Receives email → parse (postal-mime) → R2 + Postgres
 │   ├── frontend/             # Preact + Signals SPA
 │   │   └── src/
 │   │       ├── main.tsx      # Entry — preact-router setup
 │   │       ├── stores/auth.ts        # Auth signals store (better-auth vanilla client)
-│   │       ├── lib/query.ts          # useQuery / useMutation signals wrappers over @tanstack/query-core
-│   │       ├── components/Layout.tsx  # Sidebar nav + auth guard
-│   │       └── pages/        # Login, Register, Inbox, Email, Compose, Settings, Chat
+│   │       ├── components/Layout.tsx  # Shell, nav, mailbox switcher, demo banner
+│   │       └── pages/        # Login, Inbox, Email, Compose, Settings, Chat, Notes, Todos, Calendar
 ├── scripts/
 │   └── deploy.sh             # One-command CF deploy with Email Routing setup
-├── packages/shared/          # Shared types (placeholder)
 └── turbo.json                # Turborepo pipeline
+
+The database schema, auth and design system live in the repo-level
+`packages/db`, `packages/auth` and `packages/ui` workspaces.
 ```
 
 ## API Endpoints

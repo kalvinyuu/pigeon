@@ -2,7 +2,7 @@ import { useSignal, useSignalEffect } from "@preact/signals"
 import { route } from "preact-router"
 import { queryClient } from "@shopg41/ui"
 import { api, type Email } from "../lib/api"
-import { accounts, loadMailbox, folderByName } from "../lib/mailbox"
+import { accounts, activeAccount, loadMailbox, folderByName } from "../lib/mailbox"
 import { EmailList } from "../components/EmailList"
 import { Button, EmptyState, PageHeader } from "../components/ui"
 
@@ -28,7 +28,8 @@ function FolderPage({ folder }: { folder?: string }) {
   const load = async (reset: boolean) => {
     const offset = reset ? 0 : emails.value.length
     const data = await queryClient.fetchQuery({
-      queryKey: ["emails", labelSignal.value, offset],
+      queryKey: ["emails", activeAccount.value?.id ?? "", labelSignal.value, offset],
+      staleTime: 0,
       queryFn: () => api.emails(folderByName(labelSignal.value)?.id, offset, 50),
     })
     emails.value = reset ? data.emails : [...emails.value, ...data.emails]
@@ -36,10 +37,14 @@ function FolderPage({ folder }: { folder?: string }) {
   }
 
   useSignalEffect(() => {
-    labelSignal.value
+    const labelValue = labelSignal.value
+    const accountId = activeAccount.value?.id
     loading.value = true
     loadMailbox()
-      .then(() => load(true))
+      .then(() => {
+        if (labelSignal.value !== labelValue || activeAccount.value?.id !== accountId) return
+        return load(true)
+      })
       .catch(() => {})
       .finally(() => {
         loading.value = false

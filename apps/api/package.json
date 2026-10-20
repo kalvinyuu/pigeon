@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 8787",
+    "dev": "bun run --watch src/dev-server.ts",
+    "dev:worker": "wrangler dev --port 8787",
     "dev:local": "bun run --watch src/dev-server.ts",
     "generate:openapi": "bun scripts/generate-openapi.ts",
     "build": "tsc && bun scripts/generate-openapi.ts && bun scripts/build-worker.ts",

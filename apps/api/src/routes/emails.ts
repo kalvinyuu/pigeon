@@ -179,6 +179,7 @@ emails.post("/attachments", async (c) => {
   const file = body["file"]
   if (!(file instanceof File)) return c.json({ error: "file is required" }, 400)
   if (file.size === 0) return c.json({ error: "file is empty" }, 400)
+  if (file.size > 25 * 1024 * 1024) return c.json({ error: "file is larger than 25 MB" }, 413)
 
   const bytes = new Uint8Array(await file.arrayBuffer())
   const filename = (file.name || "attachment").replace(/[\/\\]/g, "_")
@@ -276,7 +277,7 @@ emails.post("/drafts", async (c) => {
     tenantId,
   })
 
-  if (attachments?.length) await repointUploads(id, attachments)
+  if (attachments?.length) await repointUploads(id, attachments, tenantId)
 
   return c.json({ success: true, id })
 })
@@ -333,7 +334,7 @@ emails.put("/drafts/:id", async (c) => {
       )
       await deleteObjects(rmRows.map((r) => r.r2Key))
     }
-    await repointUploads(id, keep)
+    await repointUploads(id, keep, tenantId)
   }
 
   return c.json({ success: true })
@@ -344,8 +345,20 @@ emails.post("/send", async (c) => {
   if (!userId) return c.json({ error: "Unauthorized" }, 401)
   const tenantId = getTenantId(c)
 
-  const { from, to, cc, bcc, subject, text, html, replyTo, inReplyTo, threadId, attachments } =
-    await c.req.json()
+  const {
+    from,
+    to,
+    cc,
+    bcc,
+    subject,
+    text,
+    html,
+    replyTo,
+    inReplyTo,
+    threadId,
+    attachments,
+    draftId,
+  } = await c.req.json()
 
   if (!from || !to?.length || !subject) {
     return c.json({ error: "from, to, and subject are required" }, 400)
@@ -356,11 +369,16 @@ emails.post("/send", async (c) => {
     return c.json({ error: "from must be one of your verified email accounts" }, 400)
   }
 
+  if (draftId) {
+    const draft = await getOwnedEmail(draftId, userId, tenantId)
+    if (!draft || !draft.isDraft) return c.json({ error: "Draft not found" }, 404)
+  }
+
   const toArray = Array.isArray(to) ? to : [to]
   const ccArray = cc?.length ? (Array.isArray(cc) ? cc : [cc]) : []
   const bccArray = bcc?.length ? (Array.isArray(bcc) ? bcc : [bcc]) : []
 
-  const files = await loadUploads(attachments)
+  const files = await loadUploads(attachments, tenantId, draftId)
 
   const local = await resolveLocalAccounts([...toArray, ...ccArray, ...bccArray])
   const isLocal = (a: string) => local.has(a.trim().toLowerCase())
@@ -493,7 +511,7 @@ emails.post("/send", async (c) => {
 
   if (files.length) {
     await attachToEmail(id, account.id, tenantId, files)
-    await cleanupUploads(attachments)
+    await cleanupUploads(attachments, tenantId)
   }
 
   return c.json({ success: true, messageId, emailId: id })

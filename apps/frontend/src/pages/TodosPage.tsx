@@ -78,6 +78,7 @@ function TodosPage() {
     const f = filter.value
     return {
       queryKey: ["todos", f],
+      staleTime: 0,
       queryFn: () =>
         f === "done" ? api.todos(undefined, "done") : api.todos((f as any) || undefined, "pending"),
     }

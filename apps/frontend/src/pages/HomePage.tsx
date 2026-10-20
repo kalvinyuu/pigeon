@@ -2,6 +2,7 @@ import { useSignalEffect } from "@preact/signals"
 import { route } from "preact-router"
 import { Container, AppMark, Badge } from "@shopg41/ui"
 import { accounts, loadMailbox, folders } from "../lib/mailbox"
+import { AppLink } from "../components/ui"
 import { user } from "../stores/auth"
 
 const QUICK = [
@@ -22,7 +23,7 @@ function greeting() {
 
 export default function HomePage() {
   useSignalEffect(() => {
-    loadMailbox().catch(() => {})
+    loadMailbox(true).catch(() => {})
   })
 
   const rows = accounts.value
@@ -46,9 +47,9 @@ export default function HomePage() {
           </p>
           {unread > 0 && (
             <div class="mt-5">
-              <a href="/inbox">
+              <AppLink href="/inbox">
                 <Badge tone="brand">{unread} unread — open the inbox</Badge>
-              </a>
+              </AppLink>
             </div>
           )}
         </Container>
@@ -99,13 +100,13 @@ export default function HomePage() {
           <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {QUICK.map((q) => (
               <li key={q.href}>
-                <a
+                <AppLink
                   href={q.href}
                   class="block rounded-sg-lg border border-sg-border bg-sg-surface p-4 transition-colors hover:border-sg-border-strong"
                 >
                   <span class="block font-medium text-sg-text">{q.label}</span>
                   <span class="mt-1 block text-sm text-sg-muted">{q.hint}</span>
-                </a>
+                </AppLink>
               </li>
             ))}
           </ul>

@@ -1,8 +1,8 @@
 import { useSignal, useSignalEffect } from "@preact/signals"
 import { route } from "preact-router"
 import { queryClient } from "@shopg41/ui"
-import { api } from "../lib/api"
-import { accounts, loadMailbox } from "../lib/mailbox"
+import { api, type Attachment } from "../lib/api"
+import { accounts, activeAccount, loadMailbox } from "../lib/mailbox"
 import { AirmailStripe, Button, Card, Field, INPUT, PageHeader } from "../components/ui"
 
 function getQuery() {
@@ -28,6 +28,9 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
   const savedFlash = useSignal("")
   const composeError = useSignal("")
   const showCcBcc = useSignal(false)
+  const attachments = useSignal<Attachment[]>([])
+  const uploading = useSignal(false)
+  const attachmentError = useSignal("")
 
   const mode = getQuery().get("mode")
   const draftParam = getQuery().get("draft")
@@ -52,10 +55,12 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
     bcc.value = ""
     subject.value = ""
     body.value = ""
+    attachments.value = []
+    attachmentError.value = ""
 
     loadMailbox().then(async () => {
-      if (!from.value && accounts.value.length > 0) {
-        from.value = accounts.value[0].email
+      if (!from.value) {
+        from.value = activeAccount.value?.email ?? accounts.value[0]?.email ?? ""
       }
 
       if (draftParam) {
@@ -71,6 +76,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
           bcc.value = d.email.bcc || ""
           subject.value = d.email.subject || ""
           body.value = d.text
+          attachments.value = d.attachments ?? []
           showCcBcc.value = !!(d.email.cc || d.email.bcc)
         } catch {}
         return
@@ -144,6 +150,8 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
           .filter(Boolean),
         subject: subject.value.trim(),
         text: body.value,
+        attachments: attachments.value.map((attachment) => attachment.id),
+        draftId: draftId.value || undefined,
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
@@ -154,6 +162,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
       }
       subject.value = ""
       body.value = ""
+      attachments.value = []
       route("/sent")
     } catch (err: any) {
       composeError.value = err.message || "Failed to send. Try again."
@@ -172,6 +181,7 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
       bcc: bcc.value,
       subject: subject.value,
       text: body.value,
+      attachments: attachments.value.map((attachment) => attachment.id),
     }
     try {
       if (draftId.value) {
@@ -187,6 +197,31 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
     } finally {
       saving.value = false
     }
+  }
+
+  const handleFiles = async (event: Event) => {
+    const input = event.target as HTMLInputElement
+    const files = Array.from(input.files ?? [])
+    if (files.length === 0) return
+    attachmentError.value = ""
+    uploading.value = true
+    try {
+      for (const file of files) {
+        if (file.size > 25 * 1024 * 1024) throw new Error(`${file.name} is larger than 25 MB`)
+        const attachment = await api.uploadAttachment(file)
+        attachments.value = [...attachments.value, attachment]
+      }
+    } catch (err: any) {
+      attachmentError.value = err.message || "Could not attach that file."
+    } finally {
+      uploading.value = false
+      input.value = ""
+    }
+  }
+
+  const removeAttachment = async (id: string) => {
+    attachments.value = attachments.value.filter((attachment) => attachment.id !== id)
+    await api.deleteAttachment(id).catch(() => {})
   }
 
   const fromField =
@@ -304,6 +339,44 @@ function ComposePage({ replyTo }: { replyTo?: string; [key: string]: any }) {
           placeholder="Write your message…"
           class="mt-3 min-h-64 w-full resize-y rounded-sg-md border border-sg-border bg-sg-surface px-3 py-2 text-sm leading-relaxed text-sg-text placeholder:text-sg-muted focus:border-sg-primary"
         />
+
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <label
+            class={`inline-flex cursor-pointer items-center gap-1.5 rounded-sg-md border border-sg-border bg-sg-surface px-3 py-1.5 text-sm text-sg-text transition-colors hover:bg-sg-surface-muted ${
+              uploading.value ? "pointer-events-none opacity-50" : ""
+            }`}
+          >
+            <input
+              type="file"
+              multiple
+              class="sr-only"
+              disabled={uploading.value}
+              onChange={handleFiles}
+            />
+            {uploading.value ? "Uploading…" : "Attach files"}
+          </label>
+          {attachments.value.map((attachment) => (
+            <span
+              key={attachment.id}
+              class="inline-flex items-center gap-1.5 rounded-full border border-sg-border bg-sg-surface-muted px-2.5 py-1 text-xs text-sg-text"
+            >
+              <span class="max-w-40 truncate">{attachment.filename}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${attachment.filename}`}
+                onClick={() => removeAttachment(attachment.id)}
+                class="text-sg-muted hover:text-sg-danger"
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+        {attachmentError.value && (
+          <p role="alert" class="mt-2 text-sm text-sg-danger">
+            {attachmentError.value}
+          </p>
+        )}
 
         {composeError.value && (
           <p role="alert" class="mt-2 text-sm text-sg-danger">

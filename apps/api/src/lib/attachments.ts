@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm"
+import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm"
 import { schema } from "@shopg41/db"
 import { db } from "../auth/index.js"
 import { getBinary, putBinary, deleteObjects } from "./storage.js"
@@ -12,13 +12,26 @@ export interface PendingAttachment {
   bytes: Uint8Array
 }
 
-export async function loadUploads(ids: string[]): Promise<PendingAttachment[]> {
-  const unique = [...new Set(ids.filter(Boolean))]
+function tenantScope(tenantId: number | null): SQL {
+  return tenantId == null
+    ? isNull(schema.attachments.tenantId)
+    : eq(schema.attachments.tenantId, tenantId)
+}
+
+export async function loadUploads(
+  ids: string[] | undefined,
+  tenantId: number | null,
+  ownerEmailId?: string,
+): Promise<PendingAttachment[]> {
+  const unique = [...new Set((ids ?? []).filter(Boolean))]
   if (unique.length === 0) return []
+  const ownership = ownerEmailId
+    ? or(isNull(schema.attachments.emailId), eq(schema.attachments.emailId, ownerEmailId))
+    : isNull(schema.attachments.emailId)
   const rows = await db
     .select()
     .from(schema.attachments)
-    .where(inArray(schema.attachments.id, unique))
+    .where(and(inArray(schema.attachments.id, unique), tenantScope(tenantId), ownership))
   const out: PendingAttachment[] = []
   for (const r of rows) {
     const bytes = await getBinary(r.r2Key)
@@ -60,19 +73,36 @@ export async function attachToEmail(
   }
 }
 
-export async function cleanupUploads(ids: string[]): Promise<void> {
-  const unique = [...new Set(ids.filter(Boolean))]
+export async function cleanupUploads(
+  ids: string[] | undefined,
+  tenantId: number | null,
+): Promise<void> {
+  const unique = [...new Set((ids ?? []).filter(Boolean))]
   if (unique.length === 0) return
+  const where = and(inArray(schema.attachments.id, unique), tenantScope(tenantId))
   const rows = await db
     .select({ r2Key: schema.attachments.r2Key })
     .from(schema.attachments)
-    .where(inArray(schema.attachments.id, unique))
-  await db.delete(schema.attachments).where(inArray(schema.attachments.id, unique))
+    .where(where)
+  await db.delete(schema.attachments).where(where)
   await deleteObjects(rows.map((r) => r.r2Key))
 }
 
-export async function repointUploads(emailId: string, ids: string[]): Promise<void> {
+export async function repointUploads(
+  emailId: string,
+  ids: string[],
+  tenantId: number | null,
+): Promise<void> {
   const unique = [...new Set(ids.filter(Boolean))]
   if (unique.length === 0) return
-  await db.update(schema.attachments).set({ emailId }).where(inArray(schema.attachments.id, unique))
+  await db
+    .update(schema.attachments)
+    .set({ emailId })
+    .where(
+      and(
+        inArray(schema.attachments.id, unique),
+        tenantScope(tenantId),
+        or(isNull(schema.attachments.emailId), eq(schema.attachments.emailId, emailId)),
+      ),
+    )
 }

@@ -59,7 +59,7 @@ contacts.post("/", async (c) => {
   if (!userId) return c.json({ error: "Unauthorized" }, 401)
   const tenantId = getTenantId(c)
 
-  const { email, name } = await c.req.json()
+  const { email, name, consentStatus, consentSource, tags } = await c.req.json()
   const addr = normalize(email)
   if (!addr || !addr.includes("@")) return c.json({ error: "valid email is required" }, 400)
 
@@ -77,6 +77,10 @@ contacts.post("/", async (c) => {
       email: addr,
       name: name || null,
       source: "manual",
+      tags: Array.isArray(tags) ? tags : [],
+      consentStatus: consentStatus || "unknown",
+      consentSource: consentSource || (consentStatus ? "manual" : null),
+      consentedAt: consentStatus === "subscribed" ? new Date() : null,
       lastActivity: new Date(),
     })
     .returning()
@@ -96,9 +100,21 @@ contacts.patch("/:id", async (c) => {
     .limit(1)
   if (existing.length === 0) return c.json({ error: "Contact not found" }, 404)
 
-  const { name } = await c.req.json()
+  const { name, consentStatus, consentSource, tags } = await c.req.json()
   const updates: Record<string, any> = { updatedAt: new Date() }
   if (name !== undefined) updates.name = name
+  if (tags !== undefined) updates.tags = Array.isArray(tags) ? tags : []
+  if (consentStatus !== undefined) {
+    updates.consentStatus = consentStatus
+    if (consentStatus === "subscribed") {
+      updates.consentedAt = new Date()
+      updates.unsubscribedAt = null
+      updates.consentSource = consentSource || "manual"
+    }
+    if (consentStatus === "unsubscribed") updates.unsubscribedAt = new Date()
+  }
+  if (consentSource !== undefined && consentStatus === undefined)
+    updates.consentSource = consentSource
 
   await db.update(schema.contacts).set(updates).where(eq(schema.contacts.id, id))
   const rows = await db.select().from(schema.contacts).where(eq(schema.contacts.id, id)).limit(1)

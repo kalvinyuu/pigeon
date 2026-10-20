@@ -1,33 +1,63 @@
 import { route, Router } from "preact-router"
-import { AppShell, withBase } from "@shopg41/ui"
+import { useComputed, useSignalEffect } from "@preact/signals"
+import { AppShell, useQuery, withBase } from "@shopg41/ui"
 import { Button, INPUT } from "./ui"
 import { user, authLoading, logout } from "../stores/auth"
 import { searchInput, searchQuery } from "../lib/search"
 import { pluginNav } from "../plugins/registry"
+import { api, type PluginInfo } from "../lib/api"
+import { accounts, activeAccount, loadMailbox, setActiveAccount } from "../lib/mailbox"
 
 const TINT = "bg-sky-50"
 
-const NAV = [
+const CORE_NAV = [
   { href: "/", label: "Home", tint: TINT },
   { href: "/inbox", label: "Inbox", tint: TINT },
   { href: "/sent", label: "Sent", tint: TINT },
   { href: "/drafts", label: "Drafts", tint: TINT },
   { href: "/trash", label: "Trash", tint: TINT },
+  { href: "/junk", label: "Junk", tint: TINT },
   { href: "/chat", label: "Chat", tint: TINT },
   { href: "/notes", label: "Notes", tint: TINT },
+  { href: "/contacts", label: "Contacts", tint: TINT },
+  { href: "/segments", label: "Segments", tint: TINT },
+  { href: "/campaigns", label: "Campaigns", tint: TINT },
   { href: "/todos", label: "Todos", tint: TINT },
   { href: "/calendar", label: "Calendar", tint: TINT },
-  ...pluginNav.map((item) => ({
-    href: item.path,
-    label: item.label,
-    tint: TINT,
-  })),
-  { href: "/settings", label: "Settings", tint: TINT },
 ]
 
+const SETTINGS_NAV = { href: "/settings", label: "Settings", tint: TINT }
+
 function Layout({ children }: any) {
+  const pluginsQuery = useQuery<PluginInfo[]>(() => ({
+    queryKey: ["settings-plugins"],
+    staleTime: 0,
+    enabled: !!user.value,
+    queryFn: () => api.plugins(),
+  }))
+  const enabledPlugins = useComputed(
+    () =>
+      new Set(
+        (pluginsQuery.data.value ?? [])
+          .filter((plugin) => plugin.enabled)
+          .map((plugin) => plugin.name),
+      ),
+  )
+  const nav = useComputed(() => [
+    ...CORE_NAV,
+    ...pluginNav
+      .filter((item) => enabledPlugins.value.has(item.plugin))
+      .map((item) => ({ href: item.path, label: item.label, tint: TINT })),
+    SETTINGS_NAV,
+  ])
+
+  useSignalEffect(() => {
+    const userId = user.value?.id
+    if (!authLoading.value && userId) loadMailbox(true).catch(() => {})
+  })
+
   // Public: render the shell without a session. The API still enforces auth, so
-  // a signed-out visitor sees the workspace chrome with empty data.
+  // a signed-out visitor sees the workspace chrome with demo data.
   const handleLogout = async () => {
     await logout()
     route("/login")
@@ -37,7 +67,7 @@ function Layout({ children }: any) {
     <AppShell
       title="Pigeon"
       accent="bg-sky-600"
-      nav={NAV}
+      nav={nav.value}
       user={{ email: user.value?.email }}
       loading={authLoading.value}
       onSignOut={handleLogout}
@@ -46,6 +76,25 @@ function Layout({ children }: any) {
           <Button class="w-full" onClick={() => route("/compose")}>
             Compose
           </Button>
+          {accounts.value.length > 1 && (
+            <label class="mt-3 block">
+              <span class="sr-only">Mailbox</span>
+              <select
+                aria-label="Mailbox"
+                class={INPUT}
+                value={activeAccount.value?.id ?? ""}
+                onChange={(e) =>
+                  setActiveAccount((e.target as HTMLSelectElement).value).catch(() => {})
+                }
+              >
+                {accounts.value.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.email}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <input
             class={`mt-3 ${INPUT}`}
             type="search"
