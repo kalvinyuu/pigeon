@@ -1,13 +1,78 @@
 import { Hono } from "hono"
+import { createVerify, X509Certificate } from "node:crypto"
 import { eq } from "drizzle-orm"
 import { schema } from "@shopg41/db"
 import { db } from "../auth/index.js"
 
 const webhook = new Hono()
 
+async function verifySnsSignature(body: any): Promise<boolean> {
+  if (!body?.Signature || !body?.SigningCertURL) return false
+  let url: URL
+  try {
+    url = new URL(body.SigningCertURL)
+  } catch {
+    return false
+  }
+  if (url.protocol !== "https:") return false
+  if (url.hostname !== "sns.amazonaws.com" && !url.hostname.endsWith(".amazonaws.com")) return false
+  // Only allow the documented SNS certificate hosts.
+  if (!url.pathname.endsWith(".pem")) return false
+
+  let pem: string
+  try {
+    const res = await fetch(body.SigningCertURL)
+    if (!res.ok) return false
+    pem = await res.text()
+  } catch {
+    return false
+  }
+
+  const fields: string[] = []
+  const type = body.Type
+  if (type === "Notification") {
+    fields.push("Message", body.Message)
+    if (body.MessageId) fields.push("MessageId", body.MessageId)
+    if (body.Subject) fields.push("Subject", body.Subject)
+    fields.push("Timestamp", body.Timestamp)
+    fields.push("TopicArn", body.TopicArn)
+    fields.push("Type", body.Type)
+  } else if (type === "SubscriptionConfirmation" || type === "UnsubscribeConfirmation") {
+    fields.push("Message", body.Message)
+    fields.push("MessageId", body.MessageId)
+    fields.push("SubscribeURL", body.SubscribeURL)
+    fields.push("Timestamp", body.Timestamp)
+    fields.push("Token", body.Token)
+    fields.push("TopicArn", body.TopicArn)
+    fields.push("Type", body.Type)
+  } else {
+    return false
+  }
+  let str = ""
+  for (let i = 0; i < fields.length; i += 2) {
+    str += `${fields[i]}
+${fields[i + 1]}
+`
+  }
+
+  const hash = body.SignatureVersion === "2" ? "RSA-SHA256" : "RSA-SHA1"
+  try {
+    const cert = new X509Certificate(pem)
+    const verify = createVerify(hash)
+    verify.update(str)
+    verify.end()
+    return verify.verify(cert.publicKey, body.Signature, "base64")
+  } catch {
+    return false
+  }
+}
+
 webhook.post("/ses", async (c) => {
   const body = await c.req.json().catch(() => null)
   if (!body) return c.json({ error: "bad body" }, 400)
+
+  const ok = await verifySnsSignature(body)
+  if (!ok) return c.json({ error: "invalid signature" }, 403)
 
   if (body.Type === "SubscriptionConfirmation") {
     if (body.SubscribeURL) {

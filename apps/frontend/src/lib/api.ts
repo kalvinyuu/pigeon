@@ -55,7 +55,7 @@ export interface Contact {
   name: string | null
   source: string
   tags: string[]
-  consentStatus: "unknown" | "subscribed" | "unsubscribed" | "bounced" | "complained"
+  consentStatus: "unknown" | "pending" | "subscribed" | "unsubscribed" | "bounced" | "complained"
   consentSource: string | null
   consentedAt: string | null
   unsubscribedAt: string | null

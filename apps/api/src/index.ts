@@ -21,6 +21,7 @@ import suppressionsRoute from "./routes/suppressions.js"
 import unsubscribeRoute from "./routes/unsubscribe.js"
 import trackingRoute from "./routes/tracking.js"
 import webhookRoute from "./routes/webhook.js"
+import subscribeRoute, { confirmRoute } from "./routes/subscribe.js"
 import adminPluginsRoute from "./routes/plugins.js"
 import ssoRoute from "./routes/sso.js"
 import { registerPlugins } from "./plugins/registry.js"
@@ -67,6 +68,7 @@ app.route("/api", ssoRoute)
 app.route("/unsubscribe", unsubscribeRoute)
 app.route("/api/track", trackingRoute)
 app.route("/api/webhooks", webhookRoute)
+app.route("/confirm", confirmRoute)
 
 app.use("/api/*", tenantMiddleware)
 
@@ -83,6 +85,7 @@ app.route("/api/deals", dealsRoute)
 app.route("/api/campaigns", campaignsRoute)
 app.route("/api/segments", segmentsRoute)
 app.route("/api/suppressions", suppressionsRoute)
+app.route("/api/subscribe", subscribeRoute)
 app.route("/api/admin/plugins", adminPluginsRoute)
 
 await registerPlugins(app)
