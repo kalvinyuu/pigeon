@@ -10,6 +10,9 @@ function confirmDelete(id: number) {
 }
 
 function EditFields({ event, onDone }: { event: EventData; onDone: () => void }) {
+  const emoji = useSignal(event.emoji)
+  const name = useSignal(event.name)
+  const desc = useSignal(event.desc)
   return (
     <>
       <input
@@ -18,8 +21,11 @@ function EditFields({ event, onDone }: { event: EventData; onDone: () => void })
         autoComplete="off"
         placeholder="Emoji"
         class={FIELD}
-        value={event.emoji}
-        onInput={(e) => updateEvent(event.id, { emoji: (e.target as HTMLInputElement).value })}
+        value={emoji.value}
+        onInput={(e) => {
+          emoji.value = (e.target as HTMLInputElement).value
+          updateEvent(event.id, { emoji: emoji.value })
+        }}
       />
       <input
         name="name"
@@ -27,8 +33,11 @@ function EditFields({ event, onDone }: { event: EventData; onDone: () => void })
         autoComplete="off"
         placeholder="Event name"
         class={FIELD}
-        value={event.name}
-        onInput={(e) => updateEvent(event.id, { name: (e.target as HTMLInputElement).value })}
+        value={name.value}
+        onInput={(e) => {
+          name.value = (e.target as HTMLInputElement).value
+          updateEvent(event.id, { name: name.value })
+        }}
       />
       <input
         name="description"
@@ -36,8 +45,11 @@ function EditFields({ event, onDone }: { event: EventData; onDone: () => void })
         autoComplete="off"
         placeholder="Description"
         class={FIELD}
-        value={event.desc}
-        onInput={(e) => updateEvent(event.id, { desc: (e.target as HTMLInputElement).value })}
+        value={desc.value}
+        onInput={(e) => {
+          desc.value = (e.target as HTMLInputElement).value
+          updateEvent(event.id, { desc: desc.value })
+        }}
       />
       <div class="flex justify-end gap-3 pt-1 text-xs">
         <button
