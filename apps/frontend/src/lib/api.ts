@@ -563,6 +563,10 @@ export const api = {
     return handle(await fetch(`/api/campaigns/${id}/launch`, { method: "POST" }))
   },
 
+  async resumeCampaign(id: number): Promise<{ status: string }> {
+    return handle(await fetch(`/api/campaigns/${id}/resume`, { method: "POST" }))
+  },
+
   async testSendCampaign(id: number, to: string): Promise<{ success: boolean; messageId: string }> {
     return handle(
       await fetch(`/api/campaigns/${id}/test-send`, {

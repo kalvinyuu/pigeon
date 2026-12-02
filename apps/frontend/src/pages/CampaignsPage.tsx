@@ -135,6 +135,17 @@ function CampaignsPage() {
     }
   }
 
+  const resume = async () => {
+    if (!selectedId.value) return
+    try {
+      await api.resumeCampaign(selectedId.value)
+      testResult.value = "Resumed - sending the pending recipients"
+      await refresh()
+    } catch (err: any) {
+      error.value = err.message || "Could not resume campaign"
+    }
+  }
+
   const sendTest = async () => {
     if (!selectedId.value || !testTo.value.trim()) return
     try {
@@ -351,6 +362,12 @@ function CampaignsPage() {
                       ? "Sent"
                       : "Launch"}
                 </Button>
+                {(detail.value?.campaign.status === "sending" ||
+                  detail.value?.campaign.status === "paused") && (
+                  <Button variant="secondary" onClick={resume}>
+                    Resume
+                  </Button>
+                )}
                 <Button variant="danger" onClick={() => deleteCampaign(selectedId.value as number)}>
                   Delete
                 </Button>

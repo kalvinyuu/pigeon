@@ -1,11 +1,12 @@
 import { Hono } from "hono"
-import { eq, and, desc } from "drizzle-orm"
+import { eq, and, desc, gte, sql } from "drizzle-orm"
 import { schema } from "@shopg41/db"
 import { db } from "../auth/index.js"
 import { getUserId, getTenantId, tenantFilter } from "../lib/auth.js"
 import { sendRawEmail } from "../lib/ses.js"
 import { buildMimeMessage } from "../lib/mime.js"
 import { resolveSegmentAudience, type ResolvedContact } from "../lib/segments.js"
+import { bounceRate, complaintRate, shouldPauseSending } from "../lib/reputation.js"
 
 const campaigns = new Hono()
 
@@ -53,6 +54,32 @@ async function audienceForCampaign(
   return resolveSegmentAudience(tenantId, rules)
 }
 
+// Bounces come back asynchronously through the SNS webhook, so the only place a
+// running bounce rate can be judged is before the next campaign goes out.
+async function tenantSendStats(tenantId: number | null) {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+  const rows = await db
+    .select({
+      // denominator is everything SES accepted, which includes mail that later bounced
+      sent: sql<number>`count(*) filter (where ${schema.campaignMessages.sentAt} is not null)`,
+      bounced: sql<number>`count(*) filter (where ${schema.campaignMessages.bouncedAt} is not null)`,
+      complained: sql<number>`count(*) filter (where ${schema.campaignMessages.complainedAt} is not null)`,
+    })
+    .from(schema.campaignMessages)
+    .where(
+      and(
+        tenantFilter(schema.campaignMessages.tenantId, tenantId),
+        gte(schema.campaignMessages.createdAt, since),
+      ),
+    )
+  const row = rows[0]
+  return {
+    sent: Number(row?.sent ?? 0),
+    bounced: Number(row?.bounced ?? 0),
+    complained: Number(row?.complained ?? 0),
+  }
+}
+
 async function sendOneCampaign(campaignId: number): Promise<void> {
   const campaignRows = await db
     .select()
@@ -79,6 +106,16 @@ async function sendOneCampaign(campaignId: number): Promise<void> {
     )
 
   for (const r of recipients) {
+    // Claim the row first: a resume (or a second click) must not send it twice.
+    const claimed = await db
+      .update(schema.campaignMessages)
+      .set({ status: "sending" })
+      .where(
+        and(eq(schema.campaignMessages.id, r.id), eq(schema.campaignMessages.status, "pending")),
+      )
+      .returning({ id: schema.campaignMessages.id })
+    if (claimed.length === 0) continue
+
     const unsubscribeUrl = `${APP_URL}/unsubscribe/${r.token}`
     const html = injectTracking(campaign.htmlBody || "", r.token as string)
     const text = (campaign.textBody || "") + `\n\nUnsubscribe: ${unsubscribeUrl}`
@@ -262,17 +299,31 @@ campaigns.post("/:id/launch", async (c) => {
   const audience = await audienceForCampaign(campaign, tenantId)
   if (audience.length === 0) return c.json({ error: "No eligible recipients" }, 400)
 
-  // materialize recipients
-  for (const contact of audience) {
+  const stats = await tenantSendStats(tenantId)
+  if (shouldPauseSending(stats)) {
+    return c.json(
+      {
+        error: `Bounce rate ${(bounceRate(stats) * 100).toFixed(1)}% and complaint rate ${(complaintRate(stats) * 100).toFixed(2)}% over ${stats.sent} sends in the last 30 days; SES pauses accounts at 5% / 0.1%. Clean the list or wait for the window to age out.`,
+        sent: stats.sent,
+        bounced: stats.bounced,
+        complained: stats.complained,
+      },
+      409,
+    )
+  }
+
+  // materialize recipients in batches; one insert per contact is N round trips
+  const pending = audience.map((contact) => ({
+    campaignId: id,
+    contactId: contact.id,
+    status: "pending",
+    token: crypto.randomUUID(),
+    tenantId: tenantId as number,
+  }))
+  for (let i = 0; i < pending.length; i += 500) {
     await db
       .insert(schema.campaignMessages)
-      .values({
-        campaignId: id,
-        contactId: contact.id,
-        status: "pending",
-        token: crypto.randomUUID(),
-        tenantId: tenantId as number,
-      })
+      .values(pending.slice(i, i + 500))
       .onConflictDoNothing()
   }
 
@@ -290,6 +341,31 @@ campaigns.post("/:id/launch", async (c) => {
   }
 
   return c.json({ status: "sending", recipientCount: audience.length }, 202)
+})
+
+campaigns.post("/:id/resume", async (c) => {
+  const userId = await getUserId(c)
+  if (!userId) return c.json({ error: "Unauthorized" }, 401)
+  const tenantId = getTenantId(c)
+  const id = parseInt(c.req.param("id"))
+  const campaign = await ownedCampaign(id, userId, tenantId)
+  if (!campaign) return c.json({ error: "Campaign not found" }, 404)
+  // A Worker that died mid-send leaves status "sending" with rows still pending;
+  // this is the only way to finish it without re-materialising the audience.
+  if (campaign.status !== "sending" && campaign.status !== "paused") {
+    return c.json({ error: "Only a sending or paused campaign can be resumed" }, 400)
+  }
+  await db
+    .update(schema.campaigns)
+    .set({ status: "sending", updatedAt: new Date() })
+    .where(eq(schema.campaigns.id, id))
+  const execCtx = (c as any).executionCtx
+  if (execCtx && typeof execCtx.waitUntil === "function") {
+    execCtx.waitUntil(sendOneCampaign(id))
+  } else {
+    sendOneCampaign(id).catch((e) => console.error("campaign resume failed", e))
+  }
+  return c.json({ status: "sending" }, 202)
 })
 
 campaigns.post("/:id/test-send", async (c) => {
