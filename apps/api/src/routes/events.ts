@@ -31,6 +31,9 @@ events.post("/", async (c) => {
       desc: body.desc || null,
       destination: body.destination || null,
       altDestination: body.altDestination || null,
+      startTime: body.startTime ? new Date(body.startTime) : null,
+      endTime: body.endTime ? new Date(body.endTime) : null,
+      timezone: body.timezone || "UTC",
       tenantId,
     })
     .returning()
@@ -50,6 +53,9 @@ events.put("/:id", async (c) => {
   if (typeof body?.desc === "string") updates.desc = body.desc
   if (typeof body?.destination === "string") updates.destination = body.destination
   if (typeof body?.altDestination === "string") updates.altDestination = body.altDestination
+  if (body?.startTime) updates.startTime = new Date(body.startTime)
+  if (body?.endTime) updates.endTime = new Date(body.endTime)
+  if (typeof body?.timezone === "string") updates.timezone = body.timezone
   if (Object.keys(updates).length === 0) return c.json({ error: "Nothing to update" }, 400)
 
   const rows = await db

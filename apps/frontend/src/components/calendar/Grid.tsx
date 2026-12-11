@@ -76,7 +76,7 @@ function GridSection({
             className="overflow-visible rounded-2xl border border-white/10 bg-slate-900/55 shadow-2xl backdrop-blur-xl"
           >
             <AppLink
-              class="font-display block border-b border-white/10 py-2.5 text-center text-lg text-white/90 transition-colors hover:bg-white/5 hover:text-white"
+              class="font-display block border-b border-white/10 py-2.5 text-center text-lg text-white/90 no-underline transition-colors hover:bg-white/5 hover:text-white"
               href={`/calendar/${year}/${month}`}
             >
               {month}

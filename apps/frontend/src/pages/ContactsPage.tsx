@@ -1,6 +1,6 @@
 import { useSignal, useComputed } from "@preact/signals"
 import { queryClient, useQuery } from "@shopg41/ui"
-import { api, type Contact } from "../lib/api"
+import { api, type AddressBookContact, type Contact } from "../lib/api"
 import { Button, Card, EmptyState, Field, INPUT, PageHeader } from "../components/ui"
 
 function ContactsPage() {
@@ -21,6 +21,13 @@ function ContactsPage() {
   }))
   const contacts = useComputed(() => contactsQuery.data.value ?? [])
   const loading = useComputed(() => contactsQuery.isLoading.value)
+
+  const bookQuery = useQuery<AddressBookContact[]>(() => ({
+    queryKey: ["address-book", search.value],
+    staleTime: 0,
+    queryFn: () => api.addressBook(search.value.trim() || undefined),
+  }))
+  const book = useComputed(() => bookQuery.data.value ?? [])
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ["contacts"] })
@@ -220,6 +227,30 @@ function ContactsPage() {
           </table>
         </div>
       )}
+
+      <Card class="mt-6 p-5">
+        <h2 class="text-sm font-semibold text-sg-text">From your mail server</h2>
+        <p class="mt-1 text-xs text-sg-muted">
+          Address book synced from your mailbox. Edit it in your mail client.
+        </p>
+        {book.value.length === 0 ? (
+          <p class="mt-4 text-sm text-sg-muted">No synced contacts yet.</p>
+        ) : (
+          <ul class="mt-4 divide-y divide-sg-border">
+            {book.value.map((person) => (
+              <li key={person.id} class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                <span class="text-sm text-sg-text">{person.name || "Unnamed"}</span>
+                <span class="text-sm text-sg-muted">
+                  {person.emails.map((e) => e.address).join(", ")}
+                </span>
+                {person.organization && (
+                  <span class="text-xs text-sg-muted">{person.organization}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   )
 }

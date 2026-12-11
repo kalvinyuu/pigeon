@@ -7,6 +7,10 @@ export interface EmailAccount {
   isCatchAll: boolean
   isVerified: boolean
   createdAt: string
+  jmapUrl?: string | null
+  jmapUsername?: string | null
+  jmapSyncedAt?: string | null
+  jmapConnected?: boolean
 }
 
 export interface Folder {
@@ -36,6 +40,7 @@ export interface Email {
   isDeleted: boolean
   isDraft: boolean
   receivedAt: string
+  createdAt?: string
   size: number
 }
 
@@ -46,6 +51,34 @@ export interface Attachment {
   contentType: string
   size: number
   cid: string
+}
+
+export interface AddressBookContact {
+  id: string
+  accountId: string
+  name: string | null
+  emails: { address: string; label?: string | null }[]
+  phones: { number: string; label?: string | null }[]
+  organization: string | null
+  notes: string | null
+}
+
+export interface Lead {
+  id: string
+  personId: string
+  email: string | null
+  name: string | null
+  jobTitle: string | null
+  companyName: string | null
+  companyDomain: string | null
+  linkedinUrl: string | null
+  country: string | null
+  phone: string | null
+  whyHot: string | null
+  campaignId: number | null
+  source: string
+  becameHotAt: string | null
+  repliedAt: string | null
 }
 
 export interface Contact {
@@ -231,6 +264,27 @@ export const api = {
 
   async deleteAccount(id: string): Promise<void> {
     await handle(await fetch(`/api/accounts/${id}`, { method: "DELETE" }))
+  },
+
+  async connectJmap(
+    id: string,
+    payload: { url?: string; username?: string; password: string },
+  ): Promise<void> {
+    await handle(
+      await fetch(`/api/accounts/${id}/jmap`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    )
+  },
+
+  async disconnectJmap(id: string): Promise<void> {
+    await handle(await fetch(`/api/accounts/${id}/jmap`, { method: "DELETE" }))
+  },
+
+  async syncJmap(id: string): Promise<{ touched: boolean }> {
+    return handle(await fetch(`/api/accounts/${id}/jmap/sync`, { method: "POST" }))
   },
 
   async folders(accountId: string): Promise<Folder[]> {
@@ -443,6 +497,20 @@ export const api = {
   async contacts(q?: string): Promise<Contact[]> {
     const qs = q ? `?q=${encodeURIComponent(q)}` : ""
     return (await handle(await fetch(`/api/contacts${qs}`))).contacts || []
+  },
+
+  async addressBook(q?: string): Promise<AddressBookContact[]> {
+    const qs = q ? `?q=${encodeURIComponent(q)}` : ""
+    return (await handle(await fetch(`/api/address-book${qs}`))).contacts || []
+  },
+
+  async leads(q?: string): Promise<Lead[]> {
+    const qs = q ? `?q=${encodeURIComponent(q)}` : ""
+    return (await handle(await fetch(`/api/leads${qs}`))).leads || []
+  },
+
+  async syncLeads(): Promise<{ added: number; updated: number; total: number }> {
+    return handle(await fetch("/api/leads/sync", { method: "POST" }))
   },
 
   async createContact(payload: {

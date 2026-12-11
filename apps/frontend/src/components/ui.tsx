@@ -43,7 +43,7 @@ export function PageHeader({
   return (
     <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
-        <h1 class="font-display text-2xl font-semibold tracking-tight text-sg-text">{title}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight text-sg-text">{title}</h1>
         {meta && <p class="mt-1 text-sm text-sg-muted">{meta}</p>}
       </div>
       {actions && <div class="flex items-center gap-2">{actions}</div>}
@@ -59,7 +59,7 @@ export function Card({
   class?: string
 }) {
   return (
-    <section class={`rounded-sg-lg border border-sg-border bg-sg-surface ${className}`}>
+    <section class={`rounded-sg-md border border-sg-border bg-sg-surface ${className}`}>
       {children}
     </section>
   )
@@ -143,7 +143,7 @@ export function EmptyState({
   action?: ComponentChildren
 }) {
   return (
-    <div class="rounded-sg-lg border border-dashed border-sg-border p-10 text-center">
+    <div class="rounded-sg-md border border-dashed border-sg-border p-10 text-center">
       <h2 class="text-base font-semibold text-sg-text">{title}</h2>
       {body && <p class="mx-auto mt-2 max-w-md text-sm text-sg-muted">{body}</p>}
       {action && <div class="mt-5 flex justify-center">{action}</div>}

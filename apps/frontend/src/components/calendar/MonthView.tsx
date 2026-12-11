@@ -16,7 +16,7 @@ export default function MonthView({ year, month }: { year: number; month: string
       <div className="mx-auto max-w-4xl px-4">
         <AppLink
           href={`/calendar/${year}`}
-          class="text-sm text-sky-300 transition-colors hover:text-sky-200"
+          class="text-sm text-sky-300 no-underline transition-colors hover:text-sky-200"
         >
           ← {year}
         </AppLink>

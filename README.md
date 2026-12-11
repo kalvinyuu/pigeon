@@ -1,6 +1,6 @@
 # Pigeon
 
-Self-hosted email service running on Cloudflare Workers. Receive email on your own domains via Cloudflare Email Routing, send via AWS SES, with a Preact + Signals web client. Backed by PostgreSQL.
+Self-hosted email service: a Bun server on `shopg41box` serves the API and web client, a Cloudflare Email Routing Worker receives mail on your domains, and AWS SES sends. Backed by PostgreSQL.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ Browser (Preact + Signals)          Incoming Email
          │ /api/* (Vite proxy)           │
          ▼                               ▼
 ┌─────────────────────────────────────────────────────┐
-│  API Worker (Hono)  port 3003                       │
+│  API (Hono, Bun)    port 3003                       │
 │  ├─ better-auth       (auth, sessions, cookies)     │
 │  ├─ AWS SESv2         (outbound email)              │
 │  ├─ Email CRUD        (inbox, read, delete)         │
@@ -43,7 +43,7 @@ Browser (Preact + Signals)          Incoming Email
 | **Frontend**    | Preact 10 + `@preact/signals`, server state through the `@shopg41/ui` query bridge    |
 | **Routing**     | `preact-router` (no React compat layer)                                               |
 | **Auth**        | `better-auth` (email/password, cookie sessions) on server, vanilla client on frontend |
-| **API**         | Hono running on Cloudflare Workers                                                    |
+| **API**         | Hono on Bun (`shopg41box`); the Worker only handles inbound email                    |
 | **Database**    | PostgreSQL via `pg` (node-postgres) with Drizzle ORM                                  |
 | **Email in**    | Cloudflare Email Routing Worker + `postal-mime`                                       |
 | **Email out**   | AWS SESv2                                                                             |
@@ -53,9 +53,9 @@ Browser (Preact + Signals)          Incoming Email
 ## Prerequisites
 
 - **Bun** ≥1.2 — [bun.sh](https://bun.sh)
-- **Wrangler** — `npm install -g wrangler`
+- **Wrangler** — only to deploy the inbound email worker (`npm install -g wrangler`)
 - **PostgreSQL** — any Postgres 14+ (localhost, RDS, Supabase, Crunchy, etc.)
-- **Cloudflare account** — for Workers, R2, and Email Routing
+- **Cloudflare account** — for R2 and Email Routing
 - **(optional)** AWS account — for SES outbound sending
 
 ## Quick Start (local dev)
@@ -78,7 +78,7 @@ bun run db:rls
 ### 3. Environment
 
 Create `.env` in the repo root. Bun loads it automatically for the local API
-server; `wrangler dev` reads the same names from `apps/api/.dev.vars`.
+server.
 
 ```
 DATABASE_URL=postgres://user:pass@localhost:5432/pigeon
@@ -94,7 +94,6 @@ AWS_REGION=us-east-1
 ```bash
 # Terminal 1 — API
 cd apps/api && bun run dev     # → localhost:3003 (Bun + Hono)
-# or: bun run dev:worker       # → localhost:8787 (wrangler, with CF bindings)
 
 # Terminal 2 — Frontend
 cd apps/frontend && bun run dev  # → localhost:5173
@@ -102,56 +101,84 @@ cd apps/frontend && bun run dev  # → localhost:5173
 
 Open `http://localhost:5173`, register an account, and start using the inbox. Add a custom email domain in Settings.
 
-## Deploy to Cloudflare
+## Mail server sync (JMAP)
 
-Use the automated deploy script:
+Pigeon can mirror a real mailbox instead of (or as well as) receiving via
+Cloudflare Email Routing. Point an account at a JMAP server — Stalwart on
+`shopg41box` is the default — and the box server's cron pulls mail, calendars
+and the address book every minute:
+
+- **Inbound/sync:** `Email/changes`, `Mailbox/changes`, `CalendarEvent/changes`
+  and `ContactCard/changes` since the last state. Raw messages are downloaded,
+  parsed with `postal-mime`, stored in R2 and inserted into Postgres. A missing
+  state triggers a backfill (1000 messages in 50-message pages, 1000 events).
+- **Outbound:** external recipients still go through SES. The same raw MIME is
+  imported into the server's Sent folder so every client sees the message.
+  Mail to a local pigeon account is delivered into pigeon's own store.
+- **Flags and deletes:** read/star/move/delete write back to JMAP first, so the
+  next sync does not undo them.
+- **Calendars and contacts** are read-only in pigeon (`/api/calendar/events`,
+  `/api/address-book`); edit them in the mail client.
+
+Connect an account in **Settings → Email Accounts → Connect mail server** with
+the server URL, the full email address and an app password. Credentials are
+sealed with `INTEGRATIONS_MASTER_KEY`; they are never returned by the API.
+
+The cron stores its account registry and per-account state in the
+`SYNC_STATE_FILE` JSON file (`/srv/pigeon/data/sync-state.json` on the box), and
+only opens Neon/R2 when a JMAP state actually changed, so an idle mailbox does
+not keep the shared database awake.
+
+| Variable                   | Purpose                                                              |
+| -------------------------- | -------------------------------------------------------------------- |
+| `JMAP_URL`                 | Default server, e.g. `https://mail.shopg41.com`                      |
+| `INTEGRATIONS_MASTER_KEY`  | AES-256-GCM key for stored app passwords (`openssl rand -base64 32`) |
+| `SYNC_STATE_FILE`          | Account registry + `sinceState` tokens (JSON on disk)                |
+
+The old Cloudflare Email Routing worker is still deployed and still handles any
+domain whose MX still points at Cloudflare.
+
+## Hot leads (Explee)
+
+Pigeon is also the CRM for outreach hot leads. A second cron on the box
+(`*/10 * * * *`) calls Explee's `GET /public/api/v1/autogtm/hot-leads` and
+upserts each lead into the personal `leads` table, matched on `person_id`, so a
+lead who replies again updates in place instead of duplicating. The poll cursor
+(`became_hot_at`) lives in the sync-state file, so an empty poll never touches
+Postgres.
+
+The **Leads** page lists them newest-hot first with the reply that made them
+hot. "Sync now" runs the same function immediately.
+
+| Variable            | Purpose                          |
+| ------------------- | -------------------------------- |
+| `EXPLEE_API_KEY`    | Explee API key                    |
+| `EXPLEE_PROJECT_ID` | Project to poll, default `79137` |
+
+Leads are keyed to the pigeon user who owns the first mailbox, not to a tenant:
+pigeon runs on its own hostname where no tenant resolves.
+
+## Deploy to shopg41box
+
+Pigeon runs as a Bun binary behind Caddy, like the other apps:
 
 ```bash
-./scripts/deploy.sh
+# from the repo root
+bash deploy/deploy.sh pigeon
 ```
 
-It prompts for:
+It builds the frontend, compiles `apps/api/src/server.ts`, rsyncs `/srv/pigeon`,
+installs `pigeon.service` (port 3003) and restarts it. The box reads
+`pigeon/.env.production`; the script refuses without it. Caddy serves
+`pigeon.shopg41.com` and the `shopg41.com/pigeon/` mount.
 
-- Cloudflare Account ID & Zone ID
-- Your email domain
-- Postgres `DATABASE_URL`
-- AWS SES credentials (optional)
-
-Then it:
-
-1. Creates an R2 bucket (`pigeon-storage`)
-2. Sets wrangler secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `AWS_*`)
-3. Deploys the API worker
-4. Deploys the email worker
-5. Enables Email Routing on your zone via the CF API
-6. Creates a catch-all route `*@yourdomain.com` → email worker
-
-After deploy:
-
-1. **Run `bun run db:migrate` and `bun run db:rls`** against your production Postgres
-2. Open the deployed frontend and register
-3. Add your domain email in **Settings**
-4. Send a test email to `anything@yourdomain.com` — it should appear in your inbox
-
-### Manual deploy
+The inbound **email worker** is still Cloudflare-only:
 
 ```bash
-# API
-cd apps/api
-wrangler secret put DATABASE_URL
-wrangler secret put BETTER_AUTH_SECRET
-wrangler secret put AWS_ACCESS_KEY_ID     # optional
-wrangler secret put AWS_SECRET_ACCESS_KEY  # optional
-wrangler secret put AWS_REGION
-wrangler deploy
-
-# Email worker
 cd apps/email-worker
 wrangler secret put DATABASE_URL
 wrangler deploy
-
-# Then enable Email Routing in the Cloudflare dashboard:
-# Email → Email Routing → Route Rules → catch-all → worker destination
+# Then: Email → Email Routing → Route Rules → catch-all → worker destination
 ```
 
 ## Project Structure
@@ -159,7 +186,7 @@ wrangler deploy
 ```
 pigeon/
 ├── apps/
-│   ├── api/                  # Hono API Worker
+│   ├── api/                  # Hono API (Bun on shopg41box)
 │   │   └── src/
 │   │       ├── index.ts      # Hono app, auth and route mounting
 │   │       ├── auth/index.ts # better-auth setup (email/password)

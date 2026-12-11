@@ -9,7 +9,6 @@ export const hostConfig: OpenApiHostConfig = {
 **Authentication:** session cookie set by better-auth (email + password). Routes marked with the session scheme require a valid cookie.`,
   servers: [
     { url: "https://pigeon.shopg41.com", description: "Production" },
-    { url: "http://localhost:8787", description: "Local (wrangler)" },
     { url: "http://localhost:3003", description: "Local (bun dev-server)" },
   ],
   tags: [

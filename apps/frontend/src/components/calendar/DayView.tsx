@@ -65,7 +65,7 @@ export default function DayView({
       <div className="mx-auto max-w-2xl px-4">
         <AppLink
           href={`/calendar/${year}/${month}`}
-          class="text-sm text-sky-300 transition-colors hover:text-sky-200"
+          class="text-sm text-sky-300 no-underline transition-colors hover:text-sky-200"
         >
           ← {month} {year}
         </AppLink>

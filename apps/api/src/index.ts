@@ -13,6 +13,9 @@ import searchRoute from "./routes/search.js"
 import foldersRoute from "./routes/folders.js"
 import notesRoute from "./routes/notes.js"
 import eventsRoute from "./routes/events.js"
+import mailCalendarRoute from "./routes/mailCalendar.js"
+import addressBookRoute from "./routes/addressBook.js"
+import leadsRoute from "./routes/leads.js"
 import contactsRoute from "./routes/contacts.js"
 import dealsRoute from "./routes/deals.js"
 import campaignsRoute from "./routes/campaigns.js"
@@ -80,6 +83,9 @@ app.route("/api/chat", chatRoute)
 app.route("/api/search", searchRoute)
 app.route("/api/notes", notesRoute)
 app.route("/api/events", eventsRoute)
+app.route("/api/calendar", mailCalendarRoute)
+app.route("/api/address-book", addressBookRoute)
+app.route("/api/leads", leadsRoute)
 app.route("/api/contacts", contactsRoute)
 app.route("/api/deals", dealsRoute)
 app.route("/api/campaigns", campaignsRoute)

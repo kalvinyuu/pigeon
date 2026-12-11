@@ -25,12 +25,19 @@ function Modal({ uuid, dist, onClose }: { uuid: string; dist: string; onClose: (
 
   function handleSubmit() {
     const altDist = getAltDist()
+    const [dayPart, monthPart, yearPart] = uuid.split("-")
+    const start = new Date(`${monthPart} ${dayPart}, ${yearPart} 00:00:00`)
+    const end = new Date(start)
+    end.setDate(end.getDate() + 1)
     addEvent({
       emoji: emoji.value,
       name: name.value,
       desc: desc.value,
       destination: `${dist}-${uuid}`,
       altDestination: `${altDist}-${uuid}`,
+      startTime: Number.isNaN(start.getTime()) ? null : start.toISOString(),
+      endTime: Number.isNaN(end.getTime()) ? null : end.toISOString(),
+      allDay: true,
     })
     desc.value = ""
     emoji.value = ""
@@ -121,7 +128,7 @@ export default function TableDate({ uuid, dist }: { uuid: string; dist: string }
         <AppLink
           href={`/calendar/${year}/${month}/${day}`}
           aria-label={`${month} ${day}, ${year}`}
-          class={`grid h-7 w-7 place-items-center rounded-full text-[13px] transition-colors ${
+          class={`grid h-7 w-7 place-items-center rounded-full text-[13px] no-underline transition-colors ${
             isToday
               ? "bg-sky-500 font-semibold text-white shadow-md shadow-sky-500/30"
               : "text-white/85 hover:bg-white/15 hover:text-white"

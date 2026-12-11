@@ -32,7 +32,19 @@ function FolderPage({ folder }: { folder?: string }) {
       staleTime: 0,
       queryFn: () => api.emails(folderByName(labelSignal.value)?.id, offset, 50),
     })
-    emails.value = reset ? data.emails : [...emails.value, ...data.emails]
+    emails.value = (() => {
+      const seen = new Set<string>()
+      const merged = (reset ? data.emails : [...emails.value, ...data.emails]).filter((e) => {
+        if (seen.has(e.id)) return false
+        seen.add(e.id)
+        return true
+      })
+      // The API already sorts newest-first; this keeps paging and any older
+      // row that missed a timestamp from flipping the order.
+      return merged.sort(
+        (a, b) => (Date.parse(b.receivedAt) || 0) - (Date.parse(a.receivedAt) || 0),
+      )
+    })()
     hasMore.value = data.emails.length === 50
   }
 

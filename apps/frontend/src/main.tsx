@@ -14,6 +14,7 @@ import ChatPage from "./pages/ChatPage"
 import FolderPage from "./pages/FolderPage"
 import NotesPage from "./pages/NotesPage"
 import ContactsPage from "./pages/ContactsPage"
+import LeadsPage from "./pages/LeadsPage"
 import SegmentsPage from "./pages/SegmentsPage"
 import CampaignsPage from "./pages/CampaignsPage"
 import TodosPage from "./pages/TodosPage"
@@ -45,6 +46,7 @@ render(
       <Route path="/chat" component={ChatPage} />
       <Route path="/notes" component={NotesPage} />
       <Route path="/contacts" component={ContactsPage} />
+      <Route path="/leads" component={LeadsPage} />
       <Route path="/segments" component={SegmentsPage} />
       <Route path="/campaigns" component={CampaignsPage} />
       <Route path="/todos" component={TodosPage} />

@@ -8,20 +8,23 @@ import { pluginNav } from "../plugins/registry"
 import { api, type PluginInfo } from "../lib/api"
 import { accounts, activeAccount, loadMailbox, setActiveAccount } from "../lib/mailbox"
 
-const TINT = "bg-sky-50"
+const TINT = ""
 
-const CORE_NAV = [
-  { href: "/", label: "Home", tint: TINT },
+const MAIL_NAV = [
   { href: "/inbox", label: "Inbox", tint: TINT },
   { href: "/sent", label: "Sent", tint: TINT },
   { href: "/drafts", label: "Drafts", tint: TINT },
   { href: "/trash", label: "Trash", tint: TINT },
   { href: "/junk", label: "Junk", tint: TINT },
+]
+
+const WORKSPACE_NAV = [
+  { href: "/leads", label: "Leads", tint: TINT },
+  { href: "/contacts", label: "Contacts", tint: TINT },
+  { href: "/campaigns", label: "Campaigns", tint: TINT },
+  { href: "/segments", label: "Segments", tint: TINT },
   { href: "/chat", label: "Chat", tint: TINT },
   { href: "/notes", label: "Notes", tint: TINT },
-  { href: "/contacts", label: "Contacts", tint: TINT },
-  { href: "/segments", label: "Segments", tint: TINT },
-  { href: "/campaigns", label: "Campaigns", tint: TINT },
   { href: "/todos", label: "Todos", tint: TINT },
   { href: "/calendar", label: "Calendar", tint: TINT },
 ]
@@ -43,12 +46,15 @@ function Layout({ children }: any) {
           .map((plugin) => plugin.name),
       ),
   )
-  const nav = useComputed(() => [
-    ...CORE_NAV,
-    ...pluginNav
+  const pluginItems = useComputed(() =>
+    pluginNav
       .filter((item) => enabledPlugins.value.has(item.plugin))
       .map((item) => ({ href: item.path, label: item.label, tint: TINT })),
-    SETTINGS_NAV,
+  )
+  const nav = useComputed(() => [...MAIL_NAV, ...WORKSPACE_NAV, ...pluginItems.value, SETTINGS_NAV])
+  const navGroups = useComputed(() => [
+    { label: "Mail", items: MAIL_NAV },
+    { label: "Workspace", items: [...WORKSPACE_NAV, ...pluginItems.value] },
   ])
 
   useSignalEffect(() => {
@@ -68,6 +74,9 @@ function Layout({ children }: any) {
       title="Pigeon"
       accent="bg-sky-600"
       nav={nav.value}
+      groups={navGroups.value}
+      bottomNav={[SETTINGS_NAV]}
+      variant="quiet"
       user={{ email: user.value?.email }}
       loading={authLoading.value}
       onSignOut={handleLogout}

@@ -206,6 +206,81 @@ registerRoute({
   },
 })
 
+registerRoute({
+  method: "POST",
+  path: "/api/accounts/:id/jmap",
+  summary: "Connect an account to a JMAP mail server",
+  description:
+    "Stores an encrypted app password and registers the mailbox for the minute sync. Pass an empty body to reconnect with the saved credentials.",
+  tags: ["Accounts"],
+  security: cookieAuth,
+  parameters: [idSchema()],
+  requestBody: {
+    required: false,
+    content: {
+      "application/json": {
+        schema: {
+          type: "object",
+          properties: {
+            url: { type: "string", format: "uri" },
+            username: { type: "string" },
+            password: { type: "string" },
+          },
+        },
+      },
+    },
+  },
+  responses: {
+    200: jsonResponse("Connected", {
+      type: "object",
+      properties: {
+        success: { type: "boolean" },
+        jmapAccountId: { type: "string", nullable: true },
+      },
+    }),
+    400: badRequest,
+    401: unauthorized,
+    404: notFound,
+  },
+})
+
+registerRoute({
+  method: "DELETE",
+  path: "/api/accounts/:id/jmap",
+  summary: "Disconnect an account from its mail server",
+  tags: ["Accounts"],
+  security: cookieAuth,
+  parameters: [idSchema()],
+  responses: {
+    200: jsonResponse("Disconnected", {
+      type: "object",
+      properties: { success: { type: "boolean" } },
+    }),
+    401: unauthorized,
+    404: notFound,
+  },
+})
+
+registerRoute({
+  method: "POST",
+  path: "/api/accounts/:id/jmap/test",
+  summary: "Test the saved mail server connection",
+  tags: ["Accounts"],
+  security: cookieAuth,
+  parameters: [idSchema()],
+  responses: { 200: { description: "Session capabilities" }, 400: badRequest, 401: unauthorized },
+})
+
+registerRoute({
+  method: "POST",
+  path: "/api/accounts/:id/jmap/sync",
+  summary: "Run a sync now",
+  tags: ["Accounts"],
+  security: cookieAuth,
+  parameters: [idSchema()],
+  responses: { 200: { description: "Sync result" }, 401: unauthorized, 404: notFound },
+})
+
 // ---------------------------------------------------------------------------
 // Folders
 // ---------------------------------------------------------------------------
@@ -1028,3 +1103,58 @@ registerRoute({
 })
 
 export { ErrorSchema }
+
+registerRoute({
+  method: "GET",
+  path: "/api/calendar/events",
+  summary: "List synced mail-server calendar events",
+  description:
+    "Read-only events pulled from JMAP. Optional `from`/`to` ISO timestamps bound the start time.",
+  tags: ["Calendar"],
+  security: cookieAuth,
+  parameters: [
+    queryParam("from", { type: "string", format: "date-time" }),
+    queryParam("to", { type: "string", format: "date-time" }),
+  ],
+  responses: { 200: { description: "Events" }, 401: unauthorized },
+})
+
+registerRoute({
+  method: "GET",
+  path: "/api/calendar/calendars",
+  summary: "List synced mail-server calendars",
+  tags: ["Calendar"],
+  security: cookieAuth,
+  responses: { 200: { description: "Calendars" }, 401: unauthorized },
+})
+
+registerRoute({
+  method: "GET",
+  path: "/api/address-book",
+  summary: "List synced mail-server contacts",
+  tags: ["Contacts"],
+  security: cookieAuth,
+  parameters: [queryParam("q", { type: "string" })],
+  responses: { 200: { description: "Address book contacts" }, 401: unauthorized },
+})
+
+registerRoute({
+  method: "GET",
+  path: "/api/leads",
+  summary: "List hot leads from Explee",
+  description: "Personal CRM entries pulled from the Explee hot-leads feed.",
+  tags: ["Leads"],
+  security: cookieAuth,
+  parameters: [queryParam("q", { type: "string" }), queryParam("limit", { type: "integer" })],
+  responses: { 200: { description: "Hot leads" }, 401: unauthorized },
+})
+
+registerRoute({
+  method: "POST",
+  path: "/api/leads/sync",
+  summary: "Pull hot leads now",
+  description: "The same run the 10-minute cron performs; idempotent on person_id.",
+  tags: ["Leads"],
+  security: cookieAuth,
+  responses: { 200: { description: "Sync result" }, 401: unauthorized, 502: badRequest },
+})

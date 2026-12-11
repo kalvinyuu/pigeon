@@ -11,6 +11,12 @@ function SettingsPage() {
   const formError = useSignal("")
   const listError = useSignal("")
   const pendingDelete = useSignal<string | null>(null)
+  const jmapFor = useSignal<string | null>(null)
+  const jmapUrl = useSignal("https://mail.shopg41.com")
+  const jmapUser = useSignal("")
+  const jmapPass = useSignal("")
+  const jmapBusy = useSignal(false)
+  const jmapError = useSignal("")
 
   const accountsQuery = useQuery<EmailAccount[]>(() => ({
     queryKey: ["settings-accounts"],
@@ -79,6 +85,59 @@ function SettingsPage() {
     }
   }
 
+  const openJmap = (account: EmailAccount) => {
+    jmapFor.value = account.id
+    jmapUser.value = account.jmapUsername || account.email
+    jmapUrl.value = account.jmapUrl || "https://mail.shopg41.com"
+    jmapPass.value = ""
+    jmapError.value = ""
+  }
+
+  const handleConnectJmap = async (account: EmailAccount) => {
+    jmapBusy.value = true
+    jmapError.value = ""
+    try {
+      await api.connectJmap(account.id, {
+        url: jmapUrl.value.trim(),
+        username: jmapUser.value.trim(),
+        password: jmapPass.value,
+      })
+      jmapFor.value = null
+      jmapPass.value = ""
+      await refresh()
+    } catch (err: any) {
+      jmapError.value = err.message || "Could not connect"
+    } finally {
+      jmapBusy.value = false
+    }
+  }
+
+  const handleDisconnectJmap = async (id: string) => {
+    jmapBusy.value = true
+    jmapError.value = ""
+    try {
+      await api.disconnectJmap(id)
+      await refresh()
+    } catch (err: any) {
+      jmapError.value = err.message || "Could not disconnect"
+    } finally {
+      jmapBusy.value = false
+    }
+  }
+
+  const handleSyncJmap = async (id: string) => {
+    jmapBusy.value = true
+    jmapError.value = ""
+    try {
+      await api.syncJmap(id)
+      await Promise.all([refresh(), loadMailbox(true)])
+    } catch (err: any) {
+      jmapError.value = err.message || "Sync failed"
+    } finally {
+      jmapBusy.value = false
+    }
+  }
+
   return (
     <div class="settings">
       <h2>Settings</h2>
@@ -126,38 +185,116 @@ function SettingsPage() {
           <div class="accounts-list">
             {accounts.value.length === 0 && <p class="section-desc">No accounts yet.</p>}
             {accounts.value.map((account) => (
-              <div key={account.id} class="account-item">
-                <div class="account-info">
-                  <span class="account-email">{account.email}</span>
-                  <span class="account-domain">{account.domain}</span>
-                </div>
-                {account.isVerified ? (
-                  <span class="status verified">Verified</span>
-                ) : (
-                  <button class="account-approve" onClick={() => handleApproveAccount(account.id)}>
-                    Approve
-                  </button>
-                )}
-                {pendingDelete.value === account.id ? (
-                  <span class="account-confirm">
-                    <button class="account-approve" onClick={() => handleDeleteAccount(account.id)}>
-                      Remove
+              <div key={account.id}>
+                <div class="account-item">
+                  <div class="account-info">
+                    <span class="account-email">{account.email}</span>
+                    <span class="account-domain">
+                      {account.domain}
+                      {account.jmapConnected ? " · mail server connected" : ""}
+                    </span>
+                  </div>
+                  {account.isVerified ? (
+                    <span class="status verified">Verified</span>
+                  ) : (
+                    <button
+                      class="account-approve"
+                      onClick={() => handleApproveAccount(account.id)}
+                    >
+                      Approve
                     </button>
-                    <button class="account-delete" onClick={() => (pendingDelete.value = null)}>
+                  )}
+                  {account.jmapConnected ? (
+                    <span class="account-confirm">
+                      <button
+                        class="account-approve"
+                        disabled={jmapBusy.value}
+                        onClick={() => handleSyncJmap(account.id)}
+                      >
+                        Sync
+                      </button>
+                      <button
+                        class="account-delete"
+                        disabled={jmapBusy.value}
+                        onClick={() => handleDisconnectJmap(account.id)}
+                      >
+                        Disconnect
+                      </button>
+                    </span>
+                  ) : (
+                    <button class="account-approve" onClick={() => openJmap(account)}>
+                      Connect mail server
+                    </button>
+                  )}
+                  {pendingDelete.value === account.id ? (
+                    <span class="account-confirm">
+                      <button
+                        class="account-approve"
+                        onClick={() => handleDeleteAccount(account.id)}
+                      >
+                        Remove
+                      </button>
+                      <button class="account-delete" onClick={() => (pendingDelete.value = null)}>
+                        Cancel
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      class="account-delete"
+                      aria-label={`Remove account ${account.email}`}
+                      onClick={() => (pendingDelete.value = account.id)}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+                {jmapFor.value === account.id && (
+                  <form
+                    class="add-account-form"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      handleConnectJmap(account)
+                    }}
+                  >
+                    <input
+                      type="url"
+                      aria-label="Mail server URL"
+                      placeholder="https://mail.example.com"
+                      value={jmapUrl.value}
+                      onInput={(e) => (jmapUrl.value = (e.target as HTMLInputElement).value)}
+                    />
+                    <input
+                      type="text"
+                      aria-label="Mail server username"
+                      autoComplete="username"
+                      placeholder={account.email}
+                      value={jmapUser.value}
+                      onInput={(e) => (jmapUser.value = (e.target as HTMLInputElement).value)}
+                    />
+                    <input
+                      type="password"
+                      aria-label="App password"
+                      autoComplete="current-password"
+                      placeholder="App password"
+                      value={jmapPass.value}
+                      onInput={(e) => (jmapPass.value = (e.target as HTMLInputElement).value)}
+                      required
+                    />
+                    <button type="submit" disabled={jmapBusy.value}>
+                      {jmapBusy.value ? "Connecting…" : "Connect"}
+                    </button>
+                    <button type="button" onClick={() => (jmapFor.value = null)}>
                       Cancel
                     </button>
-                  </span>
-                ) : (
-                  <button
-                    class="account-delete"
-                    aria-label={`Remove account ${account.email}`}
-                    onClick={() => (pendingDelete.value = account.id)}
-                  >
-                    ✕
-                  </button>
+                  </form>
                 )}
               </div>
             ))}
+            {jmapError.value && (
+              <p class="settings-error" role="alert">
+                {jmapError.value}
+              </p>
+            )}
           </div>
         )}
       </section>

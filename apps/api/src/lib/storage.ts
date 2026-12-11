@@ -7,6 +7,32 @@ import {
 import { mkdir, readFile, writeFile, unlink } from "node:fs/promises"
 import { dirname, join } from "node:path"
 
+// The Worker has an R2 binding (`STORAGE`); Bun dev and anything without a
+// binding falls back to the S3 API or the local filesystem. Without the binding
+// a Worker cannot write at all: node:fs is unavailable there, and the API
+// deployment does not carry R2_* secrets.
+export interface R2Like {
+  get(key: string): Promise<{
+    body: ReadableStream | null
+    size?: number
+    httpMetadata?: { contentType?: string }
+    text(): Promise<string>
+    arrayBuffer(): Promise<ArrayBuffer>
+  } | null>
+  put(
+    key: string,
+    value: string | Uint8Array | ArrayBuffer,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<unknown>
+  delete(key: string): Promise<void>
+}
+
+let r2Binding: R2Like | null = null
+
+export function configureStorage(binding: R2Like | undefined | null): void {
+  r2Binding = binding ?? null
+}
+
 const endpoint = process.env.R2_ENDPOINT
 const accessKeyId = process.env.R2_ACCESS_KEY_ID
 const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
@@ -49,6 +75,16 @@ async function localWrite(key: string, text: string, html: string): Promise<void
 }
 
 export async function getObject(key: string): Promise<{ text: string; html: string } | null> {
+  if (r2Binding) {
+    try {
+      const obj = await r2Binding.get(key)
+      if (!obj) return { text: "", html: "" }
+      const parsed = JSON.parse(await obj.text())
+      return { text: parsed.text || "", html: parsed.html || "" }
+    } catch {
+      return { text: "", html: "" }
+    }
+  }
   if (!useR2) return (await localRead(key)) ?? { text: "", html: "" }
   try {
     const cmd = new GetObjectCommand({ Bucket: bucket, Key: key })
@@ -68,6 +104,12 @@ export async function putObject(
   html: string,
   contentType = "message/rfc822",
 ): Promise<void> {
+  if (r2Binding) {
+    await r2Binding.put(key, JSON.stringify({ text: text || "", html: html || "" }), {
+      httpMetadata: { contentType },
+    })
+    return
+  }
   if (!useR2) return localWrite(key, text, html)
   await s3!.send(
     new PutObjectCommand({
@@ -80,6 +122,12 @@ export async function putObject(
 }
 
 export async function putBody(key: string, text: string, html: string): Promise<void> {
+  if (r2Binding) {
+    await r2Binding.put(bodyKey(key), JSON.stringify({ text: text || "", html: html || "" }), {
+      httpMetadata: { contentType: "application/json" },
+    })
+    return
+  }
   if (!useR2) return localWrite(bodyKey(key), text, html)
   await s3!.send(
     new PutObjectCommand({
@@ -96,6 +144,10 @@ export async function putBinary(
   bytes: Uint8Array,
   contentType: string,
 ): Promise<void> {
+  if (r2Binding) {
+    await r2Binding.put(key, bytes, { httpMetadata: { contentType } })
+    return
+  }
   if (!useR2) {
     const file = join(localDir, key)
     await mkdir(dirname(file), { recursive: true })
@@ -113,6 +165,14 @@ export async function putBinary(
 }
 
 export async function getBinary(key: string): Promise<Uint8Array | null> {
+  if (r2Binding) {
+    try {
+      const obj = await r2Binding.get(key)
+      return obj ? new Uint8Array(await obj.arrayBuffer()) : null
+    } catch {
+      return null
+    }
+  }
   if (!useR2) {
     try {
       return new Uint8Array(await readFile(join(localDir, key)))
@@ -130,6 +190,14 @@ export async function getBinary(key: string): Promise<Uint8Array | null> {
 }
 
 export async function deleteObjects(keys: string[]): Promise<void> {
+  if (r2Binding) {
+    for (const key of keys) {
+      try {
+        await r2Binding.delete(key)
+      } catch {}
+    }
+    return
+  }
   if (!useR2) {
     for (const key of keys) {
       try {
@@ -150,6 +218,19 @@ export async function getObjectStream(key: string): Promise<{
   contentType: string | undefined
   size: number | undefined
 } | null> {
+  if (r2Binding) {
+    try {
+      const obj = await r2Binding.get(key)
+      if (!obj) return null
+      return {
+        body: obj.body,
+        contentType: obj.httpMetadata?.contentType,
+        size: obj.size,
+      }
+    } catch {
+      return null
+    }
+  }
   if (!useR2) {
     try {
       const bytes = await readFile(join(localDir, key))

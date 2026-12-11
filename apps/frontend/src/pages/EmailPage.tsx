@@ -146,12 +146,12 @@ function EmailPage({ id }: { id: string; [key: string]: any }) {
         </div>
       </div>
 
-      <h1 class="font-display text-2xl font-semibold tracking-tight text-sg-text">
+      <h1 class="text-2xl font-semibold tracking-tight text-sg-text">
         {email.subject || "(No subject)"}
       </h1>
 
       <div class="mt-4 flex items-center gap-3 border-b border-sg-border pb-5">
-        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sg-primary font-semibold text-white">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-sg-border bg-sg-surface-muted font-medium text-sg-muted">
           {initials}
         </span>
         <div class="min-w-0 flex-1">

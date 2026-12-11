@@ -1,5 +1,5 @@
 import { Hono } from "hono"
-import { eq, and, desc, asc, inArray } from "drizzle-orm"
+import { eq, and, desc, asc, inArray, sql } from "drizzle-orm"
 import { schema } from "@shopg41/db"
 import { db } from "../auth/index.js"
 import { getUserId, getTenantId, tenantFilter } from "../lib/auth.js"
@@ -12,7 +12,14 @@ import {
   getObjectStream,
   bodyKey,
 } from "../lib/storage.js"
-import { sendEmail, sendRawEmail } from "../lib/ses.js"
+import { sendRawEmail } from "../lib/ses.js"
+import {
+  appendToSent,
+  destroyJmapEmail,
+  moveJmapEmail,
+  moveJmapEmailToMailbox,
+  setJmapKeywords,
+} from "../lib/jmap-actions.js"
 import { resolveLocalAccounts, deliverLocally } from "../lib/deliver.js"
 import { loadUploads, attachToEmail, cleanupUploads, repointUploads } from "../lib/attachments.js"
 import { buildMimeMessage } from "../lib/mime.js"
@@ -69,6 +76,20 @@ async function getAccountByEmail(email: string, userId: string, tenantId: number
   return rows[0] ?? null
 }
 
+async function getAccountById(accountId: string, tenantId: number | null) {
+  const rows = await db
+    .select()
+    .from(schema.emailAccounts)
+    .where(
+      and(
+        eq(schema.emailAccounts.id, accountId),
+        tenantFilter(schema.emailAccounts.tenantId, tenantId),
+      ),
+    )
+    .limit(1)
+  return rows[0] ?? null
+}
+
 async function getFirstAccount(userId: string, tenantId: number | null) {
   const rows = await db
     .select()
@@ -112,7 +133,11 @@ emails.get("/", async (c) => {
     .from(schema.emails)
     .innerJoin(schema.emailAccounts, eq(schema.emails.accountId, schema.emailAccounts.id))
     .where(and(...baseConditions, ...(folderId ? [eq(schema.emails.folderId, folderId)] : [])))
-    .orderBy(desc(schema.emails.receivedAt))
+    .orderBy(
+      sql`${schema.emails.receivedAt} DESC NULLS LAST`,
+      desc(schema.emails.createdAt),
+      desc(schema.emails.id),
+    )
     .limit(limit)
     .offset(offset)
 
@@ -386,49 +411,58 @@ emails.post("/send", async (c) => {
   const externalCc = ccArray.filter((a) => !isLocal(a))
   const externalBcc = bccArray.filter((a) => !isLocal(a))
 
+  const rawMime = buildMimeMessage({
+    from,
+    to: toArray,
+    cc: ccArray,
+    // Bcc is a delivery instruction, not a header: putting it in the raw
+    // message would leak every blind recipient to the To/Cc readers.
+    bcc: [],
+    replyTo,
+    subject,
+    text,
+    html,
+    attachments: files.map((f) => ({
+      filename: f.filename,
+      contentType: f.contentType || "application/octet-stream",
+      bytes: f.bytes,
+      cid: f.cid,
+    })),
+  })
+  // The Sent copy keeps Bcc, so the sender can see who was on it.
+  const rawForSent = bccArray.length
+    ? buildMimeMessage({
+        from,
+        to: toArray,
+        cc: ccArray,
+        bcc: bccArray,
+        replyTo,
+        subject,
+        text,
+        html,
+        attachments: files.map((f) => ({
+          filename: f.filename,
+          contentType: f.contentType || "application/octet-stream",
+          bytes: f.bytes,
+          cid: f.cid,
+        })),
+      })
+    : rawMime
+
   let messageId: string | null = null
   if (externalTo.length || externalCc.length || externalBcc.length) {
     try {
       for (const addr of [...externalTo, ...externalCc, ...externalBcc]) {
         await captureContactFromEmail(addr, "", tenantId)
       }
-      if (files.length) {
-        const raw = buildMimeMessage({
-          from,
-          to: externalTo,
-          cc: externalCc,
-          bcc: externalBcc,
-          replyTo,
-          subject,
-          text,
-          html,
-          attachments: files.map((f) => ({
-            filename: f.filename,
-            contentType: f.contentType || "application/octet-stream",
-            bytes: f.bytes,
-            cid: f.cid,
-          })),
-        })
-        messageId = await sendRawEmail({
-          from,
-          to: externalTo,
-          ...(externalCc.length ? { cc: externalCc } : {}),
-          ...(externalBcc.length ? { bcc: externalBcc } : {}),
-          replyTo,
-          raw,
-        })
-      } else {
-        messageId = await sendEmail({
-          from,
-          to: externalTo,
-          ...(externalCc.length ? { cc: externalCc } : {}),
-          ...(externalBcc.length ? { bcc: externalBcc } : {}),
-          replyTo,
-          subject,
-          text: text || undefined,
-          html: html || undefined,
-        })
-      }
+      messageId = await sendRawEmail({
+        from,
+        to: externalTo,
+        ...(externalCc.length ? { cc: externalCc } : {}),
+        ...(externalBcc.length ? { bcc: externalBcc } : {}),
+        replyTo,
+        raw: rawMime,
+      })
     } catch (e: any) {
       return c.json({ error: e.message }, 500)
     }
@@ -491,6 +525,11 @@ emails.post("/send", async (c) => {
     tenantId,
   })
 
+  const jmapEmailId = await appendToSent(account, rawForSent)
+  if (jmapEmailId) {
+    await db.update(schema.emails).set({ jmapEmailId }).where(eq(schema.emails.id, id))
+  }
+
   await db.insert(schema.sentEmails).values({
     id: crypto.randomUUID(),
     accountId: account.id,
@@ -528,6 +567,34 @@ emails.patch("/:id", async (c) => {
 
   const { isRead, isStarred, isDeleted, folderId } = await c.req.json()
 
+  const account = await getAccountById(email.accountId, tenantId)
+  if (account?.jmapPasswordEnc && email.jmapEmailId) {
+    try {
+      if (typeof isRead === "boolean" || typeof isStarred === "boolean") {
+        await setJmapKeywords(account, email.jmapEmailId, { isRead, isStarred })
+      }
+      if (isDeleted === true) {
+        await moveJmapEmail(account, email.jmapEmailId, "trash")
+      } else if (isDeleted === false) {
+        await moveJmapEmail(account, email.jmapEmailId, "inbox")
+      }
+      if (typeof folderId === "string" && folderId !== email.folderId) {
+        const folder = await db
+          .select({ jmapMailboxId: schema.folders.jmapMailboxId })
+          .from(schema.folders)
+          .where(
+            and(eq(schema.folders.id, folderId), eq(schema.folders.accountId, email.accountId)),
+          )
+          .limit(1)
+        if (folder[0]?.jmapMailboxId) {
+          await moveJmapEmailToMailbox(account, email.jmapEmailId, folder[0].jmapMailboxId)
+        }
+      }
+    } catch (err: any) {
+      return c.json({ error: err.message || "Mail server rejected the change" }, 502)
+    }
+  }
+
   const updates: Record<string, any> = {}
   if (typeof isRead === "boolean") updates.isRead = isRead
   if (typeof isStarred === "boolean") updates.isStarred = isStarred
@@ -549,6 +616,15 @@ emails.delete("/:id", async (c) => {
 
   const email = await getOwnedEmail(id, userId, tenantId)
   if (!email) return c.json({ error: "Email not found" }, 404)
+
+  const account = await getAccountById(email.accountId, tenantId)
+  if (account?.jmapPasswordEnc && email.jmapEmailId) {
+    try {
+      await destroyJmapEmail(account, email.jmapEmailId)
+    } catch (err: any) {
+      return c.json({ error: err.message || "Mail server rejected the delete" }, 502)
+    }
+  }
 
   const attRows = await db
     .select({ r2Key: schema.attachments.r2Key })
