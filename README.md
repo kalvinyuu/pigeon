@@ -43,7 +43,7 @@ Browser (Preact + Signals)          Incoming Email
 | **Frontend**    | Preact 10 + `@preact/signals`, server state through the `@shopg41/ui` query bridge    |
 | **Routing**     | `preact-router` (no React compat layer)                                               |
 | **Auth**        | `better-auth` (email/password, cookie sessions) on server, vanilla client on frontend |
-| **API**         | Hono on Bun (`shopg41box`); the Worker only handles inbound email                    |
+| **API**         | Hono on Bun (`shopg41box`); the Worker only handles inbound email                     |
 | **Database**    | PostgreSQL via `pg` (node-postgres) with Drizzle ORM                                  |
 | **Email in**    | Cloudflare Email Routing Worker + `postal-mime`                                       |
 | **Email out**   | AWS SESv2                                                                             |
@@ -81,7 +81,7 @@ Create `.env` in the repo root. Bun loads it automatically for the local API
 server.
 
 ```
-DATABASE_URL=postgres://user:pass@localhost:5432/pigeon
+DATABASE_URL=postgres://postgres:password@localhost:5433/dev_db
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 APP_URL=http://localhost:5173
 AWS_ACCESS_KEY_ID=          # optional — skip to stub sending
@@ -129,11 +129,11 @@ The cron stores its account registry and per-account state in the
 only opens Neon/R2 when a JMAP state actually changed, so an idle mailbox does
 not keep the shared database awake.
 
-| Variable                   | Purpose                                                              |
-| -------------------------- | -------------------------------------------------------------------- |
-| `JMAP_URL`                 | Default server, e.g. `https://mail.shopg41.com`                      |
-| `INTEGRATIONS_MASTER_KEY`  | AES-256-GCM key for stored app passwords (`openssl rand -base64 32`) |
-| `SYNC_STATE_FILE`          | Account registry + `sinceState` tokens (JSON on disk)                |
+| Variable                  | Purpose                                                              |
+| ------------------------- | -------------------------------------------------------------------- |
+| `JMAP_URL`                | Default server, e.g. `https://mail.shopg41.com`                      |
+| `INTEGRATIONS_MASTER_KEY` | AES-256-GCM key for stored app passwords (`openssl rand -base64 32`) |
+| `SYNC_STATE_FILE`         | Account registry + `sinceState` tokens (JSON on disk)                |
 
 The old Cloudflare Email Routing worker is still deployed and still handles any
 domain whose MX still points at Cloudflare.
@@ -152,7 +152,7 @@ hot. "Sync now" runs the same function immediately.
 
 | Variable            | Purpose                          |
 | ------------------- | -------------------------------- |
-| `EXPLEE_API_KEY`    | Explee API key                    |
+| `EXPLEE_API_KEY`    | Explee API key                   |
 | `EXPLEE_PROJECT_ID` | Project to poll, default `79137` |
 
 Leads are keyed to the pigeon user who owns the first mailbox, not to a tenant:

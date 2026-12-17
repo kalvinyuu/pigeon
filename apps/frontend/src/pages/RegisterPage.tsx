@@ -1,6 +1,6 @@
 import { useSignal } from "@preact/signals"
 import { route } from "preact-router"
-import { AppMark } from "@shopg41/ui"
+import { AppMark, withBase } from "@shopg41/ui"
 import { register } from "../stores/auth"
 import { AirmailStripe, AppLink, Button, Field, INPUT } from "../components/ui"
 
@@ -28,7 +28,7 @@ function RegisterPage() {
   return (
     <div class="grid min-h-screen place-items-center bg-sg-canvas px-4">
       <div class="w-full max-w-sm rounded-sg-lg border border-sg-border bg-sg-surface p-8 shadow-sg-md">
-        <AppMark label="Pigeon" accent="bg-sky-600" size="lg" />
+        <AppMark label="Pigeon" accent="bg-sky-600" size="lg" logoSrc={withBase("/favicon.svg")} />
         <h1 class="font-display mt-6 text-xl font-semibold text-sg-text">Create your account</h1>
         <p class="mt-1 text-sm text-sg-muted">Mail, chat, notes and todos in one place.</p>
         <AirmailStripe class="mt-5 rounded-full" />

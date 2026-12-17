@@ -64,15 +64,16 @@ function Layout({ children }: any) {
 
   // Public: render the shell without a session. The API still enforces auth, so
   // a signed-out visitor sees the workspace chrome with demo data.
-  const handleLogout = async () => {
-    await logout()
+  const handleLogout = () => {
     route("/login")
+    void logout()
   }
 
   return (
     <AppShell
       title="Pigeon"
       accent="bg-sky-600"
+      logoSrc={withBase("/favicon.svg")}
       nav={nav.value}
       groups={navGroups.value}
       bottomNav={[SETTINGS_NAV]}
@@ -124,9 +125,13 @@ function Layout({ children }: any) {
       {!user.value && (
         <div class="border-b border-sg-border bg-sky-50 px-4 py-2 text-xs text-sg-muted">
           Demo mode — sample data, nothing is saved.{" "}
-          <a class="text-sg-primary hover:underline" href={withBase("/login")}>
+          <button
+            type="button"
+            class="font-medium text-sg-primary hover:underline"
+            onClick={() => route("/login", true)}
+          >
             Sign in
-          </a>{" "}
+          </button>{" "}
           to use your own.
         </div>
       )}

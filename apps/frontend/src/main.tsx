@@ -29,6 +29,12 @@ installApiBasePrefix()
 // Signed-out visitors get a populated demo mailbox (see lib/demo.ts).
 installDemoFetch()
 
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(new URL("sw.js", document.baseURI)).catch(() => {})
+  })
+}
+
 render(
   <Router history={baseHistory}>
     <Route path="/login" component={LoginPage} />

@@ -1,6 +1,6 @@
 import { useSignalEffect } from "@preact/signals"
 import { route } from "preact-router"
-import { Container, AppMark, Badge } from "@shopg41/ui"
+import { Container, AppMark, Badge, withBase } from "@shopg41/ui"
 import { accounts, loadMailbox, folders } from "../lib/mailbox"
 import { AppLink } from "../components/ui"
 import { user } from "../stores/auth"
@@ -36,7 +36,12 @@ export default function HomePage() {
           so that is the line, not a feature list. */}
       <section class="border-b border-sg-border bg-sg-surface">
         <Container class="py-12">
-          <AppMark label="Pigeon" accent="bg-sky-600" size="lg" />
+          <AppMark
+            label="Pigeon"
+            accent="bg-sky-600"
+            size="lg"
+            logoSrc={withBase("/favicon.svg")}
+          />
           <h1 class="mt-6 text-3xl font-bold tracking-tight text-sg-text">
             {greeting()}
             {firstName ? `, ${firstName}` : ""}.
