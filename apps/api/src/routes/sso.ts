@@ -8,7 +8,7 @@ const sso = new Hono()
 // session cookie on this domain, then lands the user in the app.
 sso.get("/sso/consume", async (c) => {
   const next = ssoReturnPath(c.req.query("next"))
-  const userId = await consumeSsoToken(c.req.query("token") ?? "")
+  const userId = await consumeSsoToken(c.req.query("token") ?? "", "pigeon")
   if (!userId) return c.redirect(`${next}?sso=expired`, 302)
   try {
     const setCookie = await createSessionSetCookie(auth as never, userId)
